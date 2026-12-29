@@ -76,8 +76,9 @@ function Session
    function Pixels_Match return Boolean is
       use type Interfaces.Unsigned_32;
       Image : Media.Picture renames Model.Frame;
-      Origin : constant Natural := (if Overlay_Controls (Model.Status, UI) then 0 else 34);
-      Area : constant Positive := (if Origin = 0 then Height else Height - Chrome);
+      Origin : constant Natural :=
+        (if Overlay_Controls (Model.Status, UI) then 0 elsif Show_Tabs (UI) then 34 + Tab_Height else 34);
+      Area : constant Positive := (if Origin = 0 then Height else Height - Footer - Origin);
       Rect : constant Viewport.Rectangle :=
         Viewport.Place (Model.Clean.Width, Model.Clean.Height, Width, Area,
                         Settings.Get (Model.Status.Prefs, Settings.Zoom));
@@ -177,7 +178,16 @@ function Session
       Request : Command := (Kind, Target, To_Unbounded_String (Path), Hold or Live, Model.Status.Id, UI.Draft);
       Accepted : Boolean;
    begin
-      if Kind in Stop | Close_Media then
+      if Kind in New_Tab .. Close_Right and then not Headless and then Next <= Pending.Last_Index
+        and then (Kind /= Close_Tab or else Target not in 0 | Videolib.Tick (Model.Status.Tabs.Active))
+      then
+         --  Finish submitting the current file batch before changing the destination queue.
+         UI.Busy := True;
+         return;
+      end if;
+      if Kind in Stop | Close_Media or else
+        (Kind = Close_Tab and then Target in 0 | Videolib.Tick (Model.Status.Tabs.Active))
+      then
          Pending.Clear;
          if Win /= null then
             Win.Drop.Pending.Clear;

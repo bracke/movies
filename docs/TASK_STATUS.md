@@ -8,6 +8,21 @@ The [milestone review](MILESTONE_ACCEPTANCE.md) separates 91 historical results 
 criteria. All require current build review. See the [installation](INSTALL_ACCEPTANCE.md) and
 [playback](PLAYBACK_ACCEPTANCE.md) records for the remaining measurements.
 
+## Movie tabs
+
+The window now supports eight independent movie queues and one recently closed tab in memory.
+Only the active tab owns the player. Switching stops output, releases the decoder and restores a
+still frame for seekable media. Space resumes playback. The tab strip supports mouse and accessibility
+actions, the Files shortcuts for opening, closing, reopening and cycling, and a translated context
+menu for closing other tabs or tabs to the right. History clear also discards the closed tab.
+
+With the pinned dependencies all 19 AUnit groups, both fixture inventories, GNATdoc checks and the
+release checker self-test passed. Headless checks covered shortcuts, controls, narrow layouts and
+queue isolation. Playback tests verified restoration at 40 ms with history disabled.
+The first virtual desktop run exceeded the 80 ms transition limit at 116.94 ms. The full rerun
+passed with a 47.56 ms peak transition offset, 74 paired timestamps across 75 window frames,
+and 90.11% line coverage (4,593 of 5,097). These Linux results do not complete release acceptance.
+
 ## Public API documentation
 
 All 13 application specifications and the Evidence_Inputs tool specification have summaries and
@@ -115,7 +130,7 @@ The source bundle uses the recorded clean Zlib revision. After the separate Zlib
 
 ## Files keyboard conventions
 
-Shared defaults follow the command registry in Files. F7 cycles the theme, Ctrl+, toggles settings, Ctrl+4 toggles information, Ctrl+P opens the palette and F11 toggles fullscreen. Ctrl+W closes the current movie. In settings Ctrl+S saves, Space advances choices and Ctrl+Tab or Ctrl+Shift+Tab switches sections. In the file picker Ctrl+L focuses path entry, Ctrl+R or F5 refreshes, Alt+Up opens the parent, Ctrl+I inverts the selection and Ctrl+Shift+A deselects all. Movie-specific playback actions keep their existing bindings. The settings loader migrates old defaults while preserving custom assignments.
+Shared defaults follow the command registry in Files. F7 cycles the theme, Ctrl+, toggles settings, Ctrl+4 toggles information, Ctrl+P opens the palette and F11 toggles fullscreen. Ctrl+W closes the current tab. In settings Ctrl+S saves, Space advances choices and Ctrl+Tab or Ctrl+Shift+Tab switches sections. In the file picker Ctrl+L focuses path entry, Ctrl+R or F5 refreshes, Alt+Up opens the parent, Ctrl+I inverts the selection and Ctrl+Shift+A deselects all. Movie-specific playback actions keep their existing bindings. The settings loader migrates old defaults while preserving custom assignments.
 
 ## Task index
 

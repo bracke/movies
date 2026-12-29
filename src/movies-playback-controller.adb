@@ -71,8 +71,36 @@ task body Controller is
    C : Command;
    Found : Boolean;
 
+   --  Inactive tabs own metadata only. The decoder and image buffers belong to the visible tab.
+   type Parked is record
+      Status : Snapshot;
+      Queue : Queues.Vector;
+      Version : History.Name;
+      Resume, Navigation : Time;
+      Script : V.Subtitles.Scripts.Script;
+      Text : V.Track_Id := V.No_Track;
+      Forget, Returning : Boolean := False;
+   end record;
+   Slots : array (1 .. Max_Tabs) of Parked;
+   Closed_Tab : Parked;
+   Tabs : Tab_State;
+   Restored : Boolean := False;
+
+   procedure Forget_Tabs (Erase : Boolean) is
+   begin
+      for Slot of Slots loop
+         Slot.Resume := (others => <>);
+         Slot.Forget := Slot.Forget or Erase;
+      end loop;
+      Closed_Tab := (others => <>);
+      Tabs.Reopen := False;
+      S.Tabs := Tabs;
+   end Forget_Tabs;
+
    procedure Describe_Queue is
    begin
+      Tabs.Names (Tabs.Active) := S.Title;
+      S.Tabs := Tabs;
       Revision := Revision + 1;
       S.Queue_Revision := Revision;
       S.Occurrence := (if S.Index = 0 then 0 else Items (S.Index).Id);
@@ -124,6 +152,7 @@ task body Controller is
 
    procedure Reset_Presentation is
    begin
+      Restored := False;
       Refresh := False;
       Resume_Point := (others => <>);
       Navigation_Point := (others => <>);
@@ -172,8 +201,10 @@ task body Controller is
          Model.Frame := (others => <>);
          Model.Clean := (others => <>);
       end if;
-      Select_Defaults;
-      if Restore then
+      if not Restored then
+         Select_Defaults;
+      end if;
+      if Restore and not Restored then
          History.Restore_Tracks (Store, Name_At (S.Index), S);
          if S.Text_Tracks.Current > 0 then
             Track := S.Text_Tracks.Tracks (S.Text_Tracks.Current);
@@ -191,14 +222,22 @@ task body Controller is
          Initial_Position => (if Initial.Known and S.Seekable then Initial.Value else 0));
       --  File I/O is outside the grace interval for starting the device.
       Last_Audio := Ada.Real_Time.Clock;
-      Reset_Presentation;
+      Resume_Point := (others => <>);
+      Navigation_Point := (others => <>);
       Serial := 0;
       S.State := (if S.Error = V.Ok then Playing else Failed);
-      if S.State = Playing and then S.Has_Text and then Settings.Get (S.Prefs, Settings.Auto_Captions) = 1 then
-         Player.Show_Subtitles (Track, S.Error);
+      if S.State = Playing and then
+        (if Restored then S.Captions else S.Has_Text and Settings.Get (S.Prefs, Settings.Auto_Captions) = 1)
+      then
+         if S.External_Captions then
+            Player.Show_Subtitles (External_Script);
+         else
+            Player.Show_Subtitles (Track, S.Error);
+         end if;
          S.Captions := S.Error = V.Ok;
          Refresh := S.Captions;
       end if;
+      Restored := False;
    end Start;
 
    procedure Load (Path : String; Index : Natural; Hold : Boolean := False) is separate;
@@ -324,6 +363,7 @@ task body Controller is
    end Edit_Queue;
 
    procedure Save_Preferences is separate;
+   procedure Change_Tab is separate;
    procedure Execute is separate;
 
    procedure Draw_Captions (Image : in out Imagelib.Image; Drawn : out Boolean; Status : out V.Status_Code) is separate;

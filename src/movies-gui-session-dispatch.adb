@@ -166,6 +166,19 @@ begin
    if Popup_Input then
       return;
    end if;
+   if UI.Rows.Is_Empty and not UI.Editing and UI.Input = None and not UI.Dragging and Mods in 1 | 3 | 8 | 10 then
+      if Key = K.T then
+         Send (if E.Shift then Reopen_Tab else New_Tab);
+         return;
+      elsif Key = K.Tab or (not E.Shift and Key in K.Page_Up | K.Page_Down) then
+         declare
+            Step : constant Integer := (if Key = K.Page_Up or E.Shift then -1 else 1);
+         begin
+            Send (Select_Tab, Target => Videolib.Tick (1 + (S.Tabs.Active - 1 + Step) mod S.Tabs.Count));
+         end;
+         return;
+      end if;
+   end if;
    if Dialog (UI) and E.Click and not E.Pressed then
       if Headless then
          X := Glfw.Size (Width);
@@ -255,6 +268,18 @@ begin
                UI.Drag_Id := S.Id;
                UI.Target := (others => <>);
             end if;
+            return;
+         elsif Show_Tabs (UI) and B in 34 .. 33 + Tab_Height then
+            declare
+               I : constant Positive := Tab_At (S, Width, A);
+               Size : constant Positive := Tab_Width (S, Width);
+            begin
+               if I <= S.Tabs.Count then
+                  Send ((if Tab_Close (Size, A mod Size) then Close_Tab else Select_Tab), Target => Videolib.Tick (I));
+               elsif A < S.Tabs.Count * Size + 32 then
+                  Send (New_Tab);
+               end if;
+            end;
             return;
          elsif B in 0 .. 33 or B >= Height - 38 then
             declare
@@ -361,7 +386,7 @@ begin
       when K.Comma => Send (Step_Backward);
       when K.Period => Send (Step_Forward);
       when K.X => Send (Stop);
-      when K.W => Send (Close_Media);
+      when K.W => Send (if S.State = Opening then Close_Media else Close_Tab);
       when K.Home => Send (Seek_To);
       when K.Right => Send (Seek_By, Target => Step);
       when K.Left => Send (Seek_By, Target => -Step);

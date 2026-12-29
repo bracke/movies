@@ -44,6 +44,9 @@ begin
       S.Mode := Repeat_Mode'Val (Settings.Get (Draft, Settings.Default_Repeat));
    end if;
    S.Prefs := Draft;
+   if Cleared or (Was_Enabled and not S.Remember) then
+      Forget_Tabs (Cleared);
+   end if;
    if not S.Remember or Forget_Current or Settings.Get (Draft, Settings.Resume_Enabled) = 0 then
       Resume_Point := (others => <>);
    end if;

@@ -24,6 +24,26 @@ function Popup_Input return Boolean is
          I := 1 + (I - 1 + Direction) mod P.Items.Last_Index;
       end loop;
    end Move;
+   procedure Open_Tabs is
+      I : constant Positive := Tab_At (S, Width, Natural'Max (0, A));
+      procedure Add (Kind : Action; Name, Hint : String) is
+      begin
+         P.Items.Append (Search.Item'
+           (Id => Action'Pos (Kind), Label => To_Unbounded_String (Text (Name)),
+            Shortcut => To_Unbounded_String (Hint),
+            Enabled => Enabled (S, (Kind => Kind, Source => S.Id, Target => P.Occurrence, others => <>)),
+            others => <>));
+      end Add;
+   begin
+      Open (Tab_Menu);
+      P.Occurrence := Videolib.Tick (if I <= S.Tabs.Count then I else S.Tabs.Active);
+      Add (New_Tab, "tab.new", "Ctrl+T");
+      Add (Reopen_Tab, "tab.reopen", "Ctrl+Shift+T");
+      Add (Close_Tab, "tab.close", Settings.Binding (S.Prefs, Settings.Close_File));
+      Add (Close_Others, "tab.others", "");
+      Add (Close_Right, "tab.right", "");
+      Move (1, 1);
+   end Open_Tabs;
    procedure Open_Row (I : Positive) is
       procedure Add (Code : K.Key; Name, Hint : String; Active : Boolean) is
       begin
@@ -123,6 +143,10 @@ begin
          end if;
          return True;
       end if;
+      if E.Right_Click and Show_Tabs (UI) and B in 34 .. 33 + Tab_Height then
+         Open_Tabs;
+         return True;
+      end if;
       if not E.Right_Click then
          A := Width / 2;
          B := Height / 2;
@@ -140,7 +164,7 @@ begin
       return True;
    elsif P.Kind = Closed and not UI.Rows.Is_Empty then
       return E.Motion;
-   elsif P.Kind not in Queue_Row | Inspector_Row and then
+   elsif P.Kind not in Queue_Row | Inspector_Row | Tab_Menu and then
      ((Key = K.P and Mods in 1 | 3 | 8 | 10) or (Key = K.F1 and not E.Primary and P.Kind /= Palette)) then
       Open (Palette);
       return True;
@@ -180,7 +204,7 @@ begin
       end if;
       if Key in K.Escape | K.F1 then
          P.Kind := Closed;
-      elsif Key = K.F3 and P.Kind not in Queue_Row | Inspector_Row then
+      elsif Key = K.F3 and P.Kind not in Queue_Row | Inspector_Row | Tab_Menu then
          P.Kind := Closed;
          return False;
       elsif P.Kind = Palette and (E.Code >= 32 or Key = K.Backspace or (Key = K.V and E.Primary)) then
@@ -222,6 +246,11 @@ begin
                end;
             when K.Enter =>
                if Enabled_At (P.Index) then
+                  if P.Kind = Tab_Menu then
+                     Send (Action'Val (P.Items (P.Index).Id), Target => P.Occurrence);
+                     P.Kind := Closed;
+                     return True;
+                  end if;
                   Key := K.Key'Val (P.Items (P.Index).Id);
                   if P.Kind = Inspector_Row then
                      P.Kind := Closed;

@@ -22,9 +22,10 @@ function Exercise return Outcome is
       Batch := Draw (Model, UI, Width, Height, Font);
       return (Batch.Dynamic_First > 0) = (Expected = GPU.Image_Ready)
         and then Batch.Images = Expected and then not Batch.Vertices.Is_Empty
-        and then (if UI.Input = None then Nodes (Model.Status, UI, Width, Height).Last_Index = Button_Count + 1
+        and then (if UI.Input = None then Nodes (Model.Status, UI, Width, Height).Last_Index >= Button_Count + 1
                   else Nodes (Model.Status, UI, Width, Height).First_Element.Focused);
    end Valid;
+   function Tab_Regression return Boolean is separate;
 begin
    if not Init (Font) then
       return Skip;
@@ -463,6 +464,9 @@ begin
       end if;
       delay 0.005;
    end loop;
+   if not Tab_Regression then
+      return Failure;
+   end if;
    Pending := Paths;
    Next := 1;
    Dispatch ((Key => K.W, Primary => True, others => <>));

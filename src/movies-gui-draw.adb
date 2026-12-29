@@ -38,6 +38,29 @@ is
       Boxes.Append (D.Rectangle_Command'(X, Y, A, B, Color));
    end Box;
    procedure Bars is separate;
+   Strip : constant Natural := (if Show_Tabs (UI) then Tab_Height else 0);
+   procedure Draw_Tabs is
+      Size : constant Positive := Tab_Width (S, Width);
+      X : Natural := 0;
+   begin
+      Box (0, 34, Width, Tab_Height, D.Pane_Color);
+      for I in 1 .. S.Tabs.Count loop
+         if I = S.Tabs.Active then
+            Box (X, 34, Size - 1, Tab_Height, D.Selection_Color);
+            Box (X, 34 + Tab_Height - 2, Size - 1, 2, D.Accent_Gold_Color);
+         else
+            Box (X + Size - 1, 38, 1, 20, D.Border_Color);
+         end if;
+         if Size >= 76 then
+            Put (X + 7, 37, Size - 33, Tab_Title (S, I));
+            Put (X + Size - 20, 37, 19, "×", D.Muted_Text_Color);
+         else
+            Put (X, 37, Size, I'Image);
+         end if;
+         X := X + Size;
+      end loop;
+      Put (X + 8, 37, 22, "+", (if S.Tabs.Count < Max_Tabs then D.Text_Color else D.Muted_Text_Color));
+   end Draw_Tabs;
    procedure Setting (Y, Divide : Natural; Value : String) is
       use Settings;
       Key : constant Field := Field'Val (Row_Start (UI, H) + (Y - 34) / 28);
@@ -148,6 +171,9 @@ begin
               " > " & To_String (UI.Name) & "_");
    elsif not UI.Hidden then
       Bars;
+      if Strip > 0 then
+         Draw_Tabs;
+      end if;
       if Width > 320 then
          Put (210, 6, Width - 300, (if S.Count = 0 then Text ("title")
               else S.Index'Image & " /" & S.Count'Image & "   " & To_String (S.Title)));
@@ -212,8 +238,8 @@ begin
       end loop;
    elsif F.Width > 0 and F.Height > 0 then
       declare
-         Area : constant Positive := (if Overlay_Controls (S, UI) then Height else H);
-         Y : constant Natural := (if Overlay_Controls (S, UI) then 0 else 34);
+         Area : constant Positive := (if Overlay_Controls (S, UI) then Height else H - Strip);
+         Y : constant Natural := (if Overlay_Controls (S, UI) then 0 else 34 + Strip);
          Rect : constant Viewport.Rectangle := Viewport.Place
            (Positive'Max (1, Model.Clean.Width * 100 / UI.Scale),
             Positive'Max (1, Model.Clean.Height * 100 / UI.Scale), Width, Area, Zoom);
@@ -222,8 +248,10 @@ begin
                      (Rect.X, Y + Rect.Y, Rect.Width, Rect.Height), (0, Y, Width, Area));
       end;
    else
-      Put (24, H / 2, Width - 48, Text ("empty"));
-      Put (24, H / 2 + 28, Width - 48, Text ("hint"), D.Muted_Text_Color);
+      Put (24, 34 + (H + Strip) / 2 - 24, Width - 48, Text ("empty"));
+      if H - Strip >= 56 then
+         Put (24, 34 + (H + Strip) / 2 + 4, Width - 48, Text ("hint"), D.Muted_Text_Color);
+      end if;
    end if;
    if UI.Dragging and then UI.Preview.Id = S.Id and then UI.Preview.Frame.Width > 0 then
       declare

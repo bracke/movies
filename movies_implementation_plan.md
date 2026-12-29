@@ -51,7 +51,12 @@ application family as Books, Files and Archive. It is not a movie collection man
 
 - Open one or more local regular files from CLI, picker, drag/drop, recent files, desktop association.
   Folder drops and remote URLs are refused. Recognize actual contents rather than trusting extensions.
-- One main window with one actively playing session; an in-memory ordered queue stores additional paths.
+- Each window supports up to eight movie tabs. Only the active tab can play. Each tab owns its queue,
+  track choices, playback rate, rotation, repeat mode and seekable position. Inactive tabs retain no
+  decoder, audio device or frame buffers. Returning prepares the movie for explicit playback.
+- Provide a tab strip and Files shortcuts for new, close, reopen and cycling tabs. The tab context
+  menu also closes other tabs or tabs to the right. Forget the last closed tab on history clear.
+- Open files in the active tab.
   Opening a single new file replaces the current playback after successful preparation. Failed open
   leaves the prior session usable if possible; otherwise show a recoverable error and truthful state.
 - Queue supports add, remove, reorder, previous/next, repeat current or repeat queue. Duplicates are
@@ -178,7 +183,8 @@ engine. Legal commands depend on both actual state and capability. Examples:
 - Reopen increments session ID; timeline-moving operations increment generation. A result is accepted only
   if its session and applicable generation match. IDs cannot silently wrap into a live identity.
 
-Commands: Open_Files, Close_Media, Quit, Play, Pause, Toggle_Play, Stop, Seek_To, Seek_By, Step_Forward,
+Commands: New_Tab, Select_Tab, Close_Tab, Reopen_Tab, Close_Others, Close_Right,
+Open_Files, Close_Media, Quit, Play, Pause, Toggle_Play, Stop, Seek_To, Seek_By, Step_Forward,
 Step_Backward, Set_Rate, Previous_Item, Next_Item, Queue_Add, Queue_Remove, Queue_Move, Set_Repeat,
 Select_Video, Select_Audio, Select_Subtitles, Open_Subtitle, Clear_Subtitles, Set_Volume, Toggle_Mute,
 Select_Device, Set_Balance, Set_Audio_Offset, Set_Subtitle_Offset, Toggle_Fullscreen, Set_Scaling,

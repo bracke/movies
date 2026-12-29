@@ -26,7 +26,7 @@ procedure Populate (P : in out Popup_State; S : Snapshot) is
    end Group;
 begin
    case P.Kind is
-      when Closed | Queue_Row | Inspector_Row => return;
+      when Closed | Queue_Row | Inspector_Row | Tab_Menu => return;
       when Palette => Group (Shortcut'First, Shortcut'Last);
       when File_Actions => Group (Open_File, Capture); Include (Queue);
       when Queue_Actions =>

@@ -36,6 +36,12 @@ package Movies.Commands is
    type Repeat_Mode is (Once, Repeat_Item, Repeat_Queue);
    --  Shared transport and interface operations.
    --  @enum Open_Files Replace the source.
+   --  @enum New_Tab Create an empty tab.
+   --  @enum Select_Tab Switch to a tab by index.
+   --  @enum Close_Tab Close a tab by index or the active tab.
+   --  @enum Reopen_Tab Restore the last closed tab.
+   --  @enum Close_Others Keep only the selected tab.
+   --  @enum Close_Right Close tabs after the selected tab.
    --  @enum Close_Media Unload the source.
    --  @enum Quit Shut down the controller.
    --  @enum Play Start or resume playback.
@@ -72,7 +78,8 @@ package Movies.Commands is
    --  @enum Open_Subtitle Read an explicitly selected text file.
    --  @enum Save_Screenshot Request PNG export.
    type Action is
-     (Open_Files, Close_Media, Quit, Play, Pause, Toggle_Play, Stop, Seek_To, Seek_By,
+     (New_Tab, Select_Tab, Close_Tab, Reopen_Tab, Close_Others, Close_Right,
+      Open_Files, Close_Media, Quit, Play, Pause, Toggle_Play, Stop, Seek_To, Seek_By,
       Previous_Item, Next_Item, Select_Item, Queue_Add, Queue_Remove, Move_Up, Move_Down, Set_Repeat,
       Toggle_History, Clear_History, Open_Recent, Step_Forward, Step_Backward,
       Set_Volume, Adjust_Volume, Toggle_Mute, Set_Rate, Adjust_Rate, Select_Device, Next_Audio, Next_Video,
@@ -108,7 +115,23 @@ package Movies.Commands is
    --  @param Wanted Preferred base language.
    --  @return Best matching index, the default, the first available or zero.
    function Choose (List : Selection; Wanted : Settings.Language) return Natural;
+   --  Maximum number of independent queues per window.
+   Max_Tabs : constant := 8;
+   --  Window titles indexed in tab order.
+   type Tab_Names is array (1 .. Max_Tabs) of Unbounded_String;
+   --  Tab strip published with each playback update.
+   --  @field Active Current one-based tab index.
+   --  @field Count Number of open tabs.
+   --  @field Names Titles in display order.
+   --  @field Reopen Whether a recently closed tab is available.
+   type Tab_State is record
+      Active, Count : Positive range 1 .. Max_Tabs := 1;
+      Names : Tab_Names;
+      Reopen : Boolean := False;
+   end record;
+
    --  Controller state observed in one read.
+   --  @field Tabs Current window tabs.
    --  @field Id Source and generation stamp.
    --  @field State Transport phase.
    --  @field Position Presented frame time.
@@ -149,6 +172,7 @@ package Movies.Commands is
    --  @field Cue Active plain subtitle text.
    --  @field Error Latest operation status.
    type Snapshot is record
+      Tabs : Tab_State;
       Id : Stamp;
       State : Phase := Empty;
       Position, Length, Requested, Audio_Position : Time;

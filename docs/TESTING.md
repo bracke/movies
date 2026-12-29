@@ -19,6 +19,11 @@ Use the [locked sibling sources and integration patches](DEPENDENCIES.md#hosted-
 
 The lifecycle probe is Linux-only. It runs one warmup followed by 1,000 cycles of opening, pausing, exact seeking and stopping a silent Y4M file. Every 50 cycles it checks /proc/self/fd and /proc/self/task against the warmed counts. CI allows three minutes. This measures resource counts for this player path. It does not measure heap retention or graphics resources.
 
+The headless GUI exercises tab creation, wraparound shortcuts, pointer selection, closing, reopening,
+context menu actions, accessible controls and the eight-tab limit at narrow width. The lifecycle test
+switches away from a paused seekable source with history disabled. It verifies the restored frame time,
+queue occurrence, playback speed, repeat mode, external captions and rejection of an old session command.
+
 The 19 groups cover desktop history, variable frame rate track switching, asynchronous folder changes, viewport geometry, seek pixel hashes, malformed media, overlapping subtitle boundaries, settings limits and persistence, byte equality of the direct and reference renderers, command validation, media fixtures, playback, navigation and the headless interface. See BENCHMARKS.md for continuous playback sampling.
 
 For the expanded playback probe, build transition_probe.adb with tools/benchmark.gpr. Generate obj/multitrack.mkv with tools/bin/track_fixture if absent. Run tools/bin/transition_probe with a working output device. It checks the eight speed settings, mid-stream pitch and balance settings, signed delay and return to normal speed with repeat. The Audiolib playback tests check the frequency of a generated tone with both stretch modes.

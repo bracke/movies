@@ -95,6 +95,8 @@ procedure Movies_Tests is
                         when Quit | Open_Files | Queue_Add | Clear_History | Toggle_History | Open_Recent |
                              Apply_Settings | Previous_Item | Next_Item | Move_Up | Move_Down | Set_Repeat |
                              Select_Item | Queue_Remove => True,
+                        when New_Tab => State /= Opening,
+                        when Select_Tab .. Close_Right => False,
                         when Close_Media => State /= Empty,
                         when Play => State in Ready | Paused | Stopped | Ended,
                         when Pause => State = Playing,

@@ -297,6 +297,32 @@ begin
       delay 0.01;
    end loop;
    Assert (Bus.Current.Status.Index = 1 and Bus.Current.Status.Mode = Repeat_Item, "repeat mode");
+   declare
+      Previous : constant Snapshot := Bus.Current.Status;
+   begin
+      Send (Step_Forward);
+      Wait_Position (Previous.Id.Generation + 1, 40_000_000);
+      Send (New_Tab);
+      Wait_For (Empty, 0);
+      Assert (Bus.Current.Status.Tabs.Active = 2 and Bus.Queue.Is_Empty, "independent empty queue");
+      Send (Open_Files, Bars);
+      Wait_For (Ready, 1);
+      Assert (Bus.Current.Status.Occurrence /= Previous.Occurrence, "same path in independent tabs");
+      Send (Close_Tab);
+      Wait_For (Ready, 2);
+      declare
+         S : constant Snapshot := Bus.Current.Status;
+      begin
+         Assert (S.Position.Known and S.Position.Value = 40_000_000 and S.Has_Frame, "restore paused position");
+         Assert (S.Mode = Repeat_Item and S.Speed = 16 and S.External_Captions, "restore tab preferences");
+         Assert (S.Occurrence = Previous.Occurrence and S.Id.Session /= Previous.Id.Session, "fresh tab session");
+         Assert (not Enabled (S, (Kind => Play, Source => Previous.Id, others => <>)), "reject stale playback");
+      end;
+      Send (Play);
+      Wait_For (Playing, 2);
+      Send (Pause);
+      Wait_For (Paused, 2);
+   end;
    Send (Queue_Remove);
    Wait_For (Ready, 1);
    Send (Play);

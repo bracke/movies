@@ -3,6 +3,19 @@ procedure Execute is
    Path : constant String := To_String (C.Path);
 begin
    if C.Kind = Save_Screenshot then
+      if Media.Regular (Path) then
+         declare
+            Version : constant History.Name := History.Revision (Path);
+         begin
+            for Slot of Slots loop
+               if (for some Item of Slot.Queue => History.Revision (To_String (Item.Path)) = Version) then
+                  Bus.Release_Frame (False);
+                  S.Error := V.Io_Error;
+                  return;
+               end if;
+            end loop;
+         end;
+      end if;
       Bus.Release_Frame (Enabled (S, C));
    end if;
    if not Enabled (S, C) then
@@ -10,6 +23,7 @@ begin
    end if;
    S.Error := V.Ok;
    case C.Kind is
+      when New_Tab .. Close_Right => Change_Tab;
       when Open_Files => Load (Path, 0, C.Start_Paused);
       when Toggle_History | Clear_History =>
          declare
@@ -24,6 +38,7 @@ begin
             end if;
             S.Remember := History.Enabled (Store);
             if OK then
+               Forget_Tabs (C.Kind = Clear_History);
                Resume_Point := (others => <>);
             end if;
             if OK and C.Kind = Toggle_History and S.Remember and S.Index > 0

@@ -172,5 +172,31 @@ begin
                       else S.Index'Image & " /" & S.Count'Image & " " & S.Title),
       X => 0, Y => Height - Footer + 11,
       Width => Width, Height => 22, others => <>));
+   if Show_Tabs (UI) then
+      declare
+         Size : constant Positive := Tab_Width (S, Width);
+         Close : constant Natural := (if Size >= 76 then 24 else 0);
+         X : Natural := 0;
+      begin
+         for I in 1 .. S.Tabs.Count loop
+            List.Append (D.Accessibility_Node'
+              (Role => D.Role_Button, Name => To_Unbounded_String (Tab_Title (S, I)),
+               Selected => I = S.Tabs.Active, Enabled => not S.Exporting,
+               X => X, Y => 34, Width => Size - Close, Height => Tab_Height, others => <>));
+            X := X + Size;
+            if Close > 0 then
+               List.Append (D.Accessibility_Node'
+                 (Role => D.Role_Button, Name => To_Unbounded_String (Text ("tab.close") & " " & Tab_Title (S, I)),
+                  Enabled => Enabled (S, (Kind => Close_Tab, Source => S.Id,
+                                          Target => Videolib.Tick (I), others => <>)),
+                  X => X - Close, Y => 34, Width => Close, Height => Tab_Height, others => <>));
+            end if;
+         end loop;
+         List.Append (D.Accessibility_Node'
+           (Role => D.Role_Button, Name => To_Unbounded_String (Text ("tab.new")),
+            Enabled => Enabled (S, (Kind => New_Tab, Source => S.Id, others => <>)),
+            X => X, Y => 34, Width => 32, Height => Tab_Height, others => <>));
+      end;
+   end if;
    return List;
 end Nodes;

@@ -75,7 +75,16 @@ package body Movies.Commands is
       then
          return False;
       end if;
+      if C.Kind in New_Tab .. Close_Right and then (S.Exporting or S.State = Opening) then
+         return False;
+      end if;
       case C.Kind is
+         when New_Tab => return S.Tabs.Count < Max_Tabs;
+         when Select_Tab => return C.Target in 1 .. Tick (S.Tabs.Count) and C.Target /= Tick (S.Tabs.Active);
+         when Close_Tab => return C.Target in 0 .. Tick (S.Tabs.Count) and (S.Tabs.Count > 1 or S.State /= Empty);
+         when Reopen_Tab => return S.Tabs.Reopen and S.Tabs.Count < Max_Tabs;
+         when Close_Others => return S.Tabs.Count > 1 and C.Target in 1 .. Tick (S.Tabs.Count);
+         when Close_Right => return C.Target in 1 .. Tick (S.Tabs.Count - 1);
          when Quit | Toggle_History | Clear_History | Apply_Settings => return True;
          when Open_Recent => return S.Remember and C.Target in 0 .. 50;
          when Open_Files => return Named;

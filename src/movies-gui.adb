@@ -94,7 +94,7 @@ package body Movies.GUI is
    type Panel_Kind is (Information, Remapping, Playlist, Recents, Formats);
    type Surface is
      (Closed, Palette, Canvas, Transport, Sound, Subtitles_Menu, File_Actions, Picture, Queue_Actions,
-      Queue_Row, Inspector_Row);
+      Queue_Row, Inspector_Row, Tab_Menu);
    package Search renames Guikit.Palette;
    type Popup_State is record
       Kind : Surface := Closed;
@@ -336,6 +336,19 @@ package body Movies.GUI is
    function Overlay_Controls (S : Snapshot; UI : Controls) return Boolean is
      (UI.Fullscreen and (UI.Hidden or not S.Captions));
 
+   Tab_Height : constant := 28;
+   function Show_Tabs (UI : Controls) return Boolean is
+     (not UI.Fullscreen and not UI.Hidden and UI.Input = None and UI.Rows.Is_Empty
+      and not UI.Editing and not UI.Dragging and Length (UI.Confirmation) = 0);
+   function Tab_Width (S : Snapshot; Width : Positive) return Positive is
+     (Positive'Min (212, (Width - 32) / S.Tabs.Count));
+   function Tab_Title (S : Snapshot; I : Positive) return String is
+     (if Length (S.Tabs.Names (I)) = 0 then Text ("tab.empty") else To_String (S.Tabs.Names (I)));
+   function Tab_At (S : Snapshot; Width : Positive; X : Natural) return Positive is
+     (Positive'Min (S.Tabs.Count + 1, 1 + X / Tab_Width (S, Width)));
+   function Tab_Close (Size : Positive; Offset : Natural) return Boolean is
+     (Size >= 76 and Offset >= Size - 24);
+
    function Can_Run (S : Snapshot; Item : Settings.Shortcut) return Boolean is separate;
    function Keys (B : Button) return K.Key is
      (case B is
@@ -385,7 +398,8 @@ package body Movies.GUI is
    end Hint;
 
    function Selectable (S : Snapshot; P : Popup_State; I : Positive) return Boolean is
-     (if P.Kind in Queue_Row | Inspector_Row then P.Items (I).Enabled else Allowed (S, K.Key'Val (P.Items (I).Id)));
+     (if P.Kind in Queue_Row | Inspector_Row | Tab_Menu then P.Items (I).Enabled
+      else Allowed (S, K.Key'Val (P.Items (I).Id)));
 
    procedure Populate (P : in out Popup_State; S : Snapshot) is separate;
    function Dialog (UI : Controls) return Boolean is

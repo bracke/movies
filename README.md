@@ -39,11 +39,22 @@ From the Movies directory run
 
 Start without arguments for the empty window. Drop local files or press O to browse. In the picker use the arrow keys and Enter, click a row, or type or paste a path. Ctrl-click or Ctrl+Space toggles a file. Shift-click selects a range and Ctrl+A selects files up to the queue limit. Ctrl+Shift+A clears the selection and Ctrl+I inverts it. Ctrl+L focuses path entry, Alt+Up opens the parent folder and Ctrl+R or F5 refreshes the listing. Enter or a click on the header submits the selection in directory order. Escape cancels. The picker lists up to 1,024 entries from the selected directory. A trailing filename extension does not determine the decoder.
 
+## Movie tabs
+
+Click **+** or press **Ctrl+T** to create a tab, then press **O** to open a movie. Each window holds up to eight tabs. Each tab has its own queue, repeat mode, playback speed, rotation and track choices. Volume and settings apply across the window.
+
+Switching tabs stops the old decoder and audio. Return to a seekable movie to see its saved frame and press **Space** to continue. Sources without seeking restart at the beginning. Tab positions stay in memory even when history is off. Closing the last tab leaves an empty window.
+
+Click a title to switch, or **×** to close. Narrow windows show numbered tabs. Right-click a tab to create a tab, reopen the last one closed, close the selected tab, close all others or close those to its right. Clearing history discards the closed tab. Open tabs last until you quit.
+
 ## Controls
 
 | Key | Action |
 |---|---|
-| O, A, Ctrl+W, Q | Open, append, close media, quit |
+| O, A, Ctrl+W, Q | Open, append, close the active tab, quit |
+| Ctrl+T, Ctrl+Shift+T | New tab, reopen last closed tab |
+| Ctrl+Tab or Ctrl+Page Down | Next tab, wrapping to the first |
+| Ctrl+Shift+Tab or Ctrl+Page Up | Previous tab, wrapping to the last |
 | Space, X, Home | Play or pause, stop, seek to start |
 | Left / Right | Seek five seconds by default. Shift changes the interval to 30 seconds. Ctrl jumps to a numeric chapter. |
 | Comma / period | Previous or next frame when prepared or paused |
@@ -70,7 +81,7 @@ Start without arguments for the empty window. Drop local files or press O to bro
 | H, J, C | Toggle history, browse recent files, clear history |
 | Tab, Shift+Tab, Enter | Move focus and activate a transport button |
 
-The top toolbar has Open, Add, Queue, Save PNG and Media details on the left, with Settings and Close media on the right. Hover a button to see its action and current shortcut. The timeline and a single row of playback, speed, volume, subtitle and fullscreen controls sit below the picture.
+The top toolbar has Open, Add, Queue, Save PNG and Media details on the left, with Settings and Close tab on the right. Hover a button to see its action and current shortcut. The timeline and a single row of playback, speed, volume, subtitle and fullscreen controls sit below the picture.
 
 Right-click the picture, timeline, toolbar, playback buttons or a queue entry for actions specific to that target. The Menu key and Shift+F10 open the same actions for the focused control. Escape or a click outside dismisses the popup. Use the mouse wheel, arrows, Home, End or Page Up and Page Down to navigate. Enter or a click runs an available action.
 
