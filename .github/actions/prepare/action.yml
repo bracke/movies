@@ -39,10 +39,18 @@ runs:
       if: runner.os == 'Windows'
       shell: bash
       run: |
-        /c/msys64/usr/bin/pacman-key --init
-        /c/msys64/usr/bin/pacman-key --populate msys2
-        /c/msys64/usr/bin/pacman -Sy --noconfirm --needed --disable-download-timeout \
-          mingw-w64-x86_64-vulkan-loader mingw-w64-ucrt-x86_64-glfw mingw-w64-x86_64-openssl
+        # Use the MSYS2 filesystem for key refresh. Pacman still requires signed packages.
+        MSYS2_ARG_CONV_EXCL='*' /c/msys64/usr/bin/bash.exe -lc 'pacman-key --init && pacman-key --populate msys2' ||\
+          echo '::warning::Using the existing MSYS2 keyring'
+        for attempt in 1 2 3; do
+          /c/msys64/usr/bin/pacman -Sy --noconfirm --needed --disable-download-timeout \
+            mingw-w64-x86_64-vulkan-loader mingw-w64-ucrt-x86_64-glfw mingw-w64-x86_64-openssl && break
+          if [[ "$attempt" == 3 ]]; then exit 1; fi
+          sleep 15
+        done
+        if [[ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]]; then
+          choco install innosetup --no-progress -y
+        fi
         echo 'CPATH=C:/msys64/mingw64/include' >> "$GITHUB_ENV"
         echo 'LIBRARY_PATH=C:/msys64/mingw64/lib;C:/msys64/ucrt64/lib' >> "$GITHUB_ENV"
         echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"

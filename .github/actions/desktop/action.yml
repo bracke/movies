@@ -28,6 +28,6 @@ runs:
       shell: bash
       run: |
         HOMEBREW_NO_AUTO_UPDATE=1 brew install mesa
-        manifest="$(find "$(brew --prefix mesa)" -name '*lvp*.json' -print -quit)"
+        manifest="$(find -L "$(brew --prefix mesa)" -name '*lvp*.json' -print -quit)"
         test -f "$manifest"
         echo "VK_ICD_FILENAMES=$manifest" >> "$GITHUB_ENV"
