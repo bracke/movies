@@ -15,6 +15,7 @@ begin
    Check.Require_File ("tests/fixtures/MANIFEST.md");
    Check.Require_File ("../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv");
    Check.Require_File ("share/catalogs/movies.catalog");
+   Check.Require_File ("share/metainfo/org.movies.localplayer.metainfo.xml");
    Check.Require_File ("share/applications/movies.desktop");
    Check.Require_File ("share/icons/hicolor/scalable/apps/org.movies.localplayer.svg");
    Check.Require_File ("packaging/movies.icns");

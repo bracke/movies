@@ -87,9 +87,25 @@ The configuration uses local development storage and dry-run coordination. No ta
 
 Movies CI runs on every push, pull request and manual dispatch using GitHub-hosted Linux, Windows, Intel macOS and Apple Silicon runners. It creates an isolated Alire environment to parse the application, tests and tools without resolving sibling pins. It compiles Movies.Timeline with assertions and overflow checks and compares 50,304 seek positions against a wider integer calculation. Extreme offsets exercise saturation.
 
-Verify Movies runs the build and desktop matrices on pushes to main, v* tags and manual dispatch. The sustained and disposable installation jobs run on manual dispatch and v* tags. Pull requests use the hosted workflow only. Keep write access to main and release tags restricted to trusted maintainers.
+Verify Movies runs native builds, packaging and desktop tests on pull requests targeting main,
+pushes to main, v* tags and manual dispatch. Pull requests use read-only repository permissions and
+skip distribution uploads and installation. Successful builds on main, tags and manual runs feed the
+disposable installation matrix. Sustained tests run on manual dispatch and v* tags.
+On Windows failures, CI retains available executables and test logs for three days. Keep write access to main and release tags restricted to trusted maintainers.
 
 All jobs run on disposable GitHub-hosted Ubuntu 24.04, Windows or macOS machines. Apple Silicon uses GNAT 15.3.1 with the pins adjusted in disposable manifests. The other platforms use GNAT 15.2.1. The prepare action installs system libraries, checks out the public commits in ci/siblings.lock and applies the three Movies integration patches to those temporary copies. It generates the synthetic Videolib fixtures from Ada. No runner needs preinstalled project checkouts.
+
+The raw CLDR, Unicode and time zone cache is shared across operating systems. Its key covers the source
+manifest and all three downloaders with CRLF normalized. Generated runtime data is cached separately
+by OS, CPU architecture, i18n revision and upstream key.
+
+Before Linux packaging, run both metadata checks offline.
+
+    desktop-file-validate share/applications/movies.desktop
+    appstreamcli validate --no-net share/metainfo/org.movies.localplayer.metainfo.xml
+
+The Linux installation test checks the installed AppStream identifier and launcher and verifies
+that removal cleans up the metadata, desktop entry and icon.
 
 The hosted suite uses `check_all --suite-fixtures` to validate all 12 suite inputs. It omits the separately encoded 1080p benchmark file, which the full local and release checks still require. The desktop jobs use Xvfb and PulseAudio on Linux and configure software Vulkan on Windows and macOS. Virtual output does not establish physical display, speaker or hotplug acceptance. A failed or unavailable device check remains visible separately from the package build. All four builds run the manual clock cases. Linux also runs the export fault probes, generates public documentation and runs the timeline proof.
 

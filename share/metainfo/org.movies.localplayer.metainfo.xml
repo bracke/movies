@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.movies.localplayer</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT OR Apache-2.0 WITH LLVM-exception</project_license>
+  <name>Movies</name>
+  <summary>Play local video files</summary>
+  <summary xml:lang="da">Afspil lokale videofiler</summary>
+  <summary xml:lang="de">Lokale Videodateien abspielen</summary>
+  <description>
+    <p>Open local videos, switch audio tracks and subtitles, and preview frames on the timeline.</p>
+    <p xml:lang="da">Åbn lokale videoer, skift lydspor og undertekster, og se billeder på tidslinjen.</p>
+    <p xml:lang="de">Öffnen Sie lokale Videos, wechseln Sie Tonspuren und Untertitel und
+      sehen Sie sich Einzelbilder auf der Zeitleiste an.</p>
+  </description>
+  <developer id="dk.bracke">
+    <name>Bent Bracke</name>
+  </developer>
+  <url type="homepage">https://github.com/bracke/movies</url>
+  <url type="bugtracker">https://github.com/bracke/movies/issues</url>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Player</category>
+    <category>Video</category>
+  </categories>
+  <launchable type="desktop-id">movies.desktop</launchable>
+</component>

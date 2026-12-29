@@ -2,6 +2,14 @@
 
 Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
 
+Native build and desktop checks now cover pull requests targeting main. Main pushes request installation
+checks on all four runners after successful builds. Windows failures retain available binaries and logs
+for three days. A separate cache shares raw i18n downloads across platforms. Local checks verified
+cache key normalization and invalidation, workflow syntax and the offline desktop and AppStream validators.
+The AppImage, DEB, RPM and tar.gz each contained the exact validated AppStream file and passed SHA-256 checks.
+The AppImage passed both smoke tests. All 19 AUnit groups, both fixture inventories, GNATdoc and the
+timeline proof passed. Hosted installation and sustained playback evidence remain pending.
+
 CI now targets Linux x86-64, Windows x86-64 and both Mac architectures on GitHub-hosted runners.
 Development packages carry a commit timestamp and SHA. Tag publication requires ten verified packages,
 the reviewed release gate and successful desktop, sustained playback and installer checks.

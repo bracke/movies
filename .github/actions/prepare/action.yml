@@ -39,7 +39,8 @@ runs:
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends libvulkan-dev libglfw3-dev mesa-vulkan-drivers \
           libxcursor-dev libxxf86vm-dev libxrandr-dev libxinerama-dev libxi-dev libgl-dev libssl-dev \
-          fonts-dejavu-core pulseaudio pulseaudio-utils xvfb xauth strace patchelf squashfs-tools dpkg-dev
+          fonts-dejavu-core pulseaudio pulseaudio-utils xvfb xauth strace patchelf squashfs-tools dpkg-dev \
+          appstream desktop-file-utils
     - name: Install macOS graphics libraries
       if: runner.os == 'macOS'
       shell: bash
@@ -83,10 +84,35 @@ runs:
     - name: Configure Alire
       shell: bash
       run: alr settings --global --set solver.timeout 600
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+    - name: Identify portable upstream inputs and platform-specific generated data
+      id: i18n
+      working-directory: ${{ github.workspace }}/i18n
+      shell: bash
+      run: |
+        set -euo pipefail
+        hash="$(cat cldr/upstream/source_manifest.txt cldr/src/{download_cldr_upstream,download_tzdb,fetch_ucd}.adb |
+          tr -d '\r' | git hash-object --stdin)"
+        echo "upstream=$hash" >> "$GITHUB_OUTPUT"
+        echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+    - name: Cache the raw Unicode, CLDR and time zone downloads across platforms
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          i18n/cldr/upstream/cldr-json
+          i18n/cldr/upstream/tzdb
+          i18n/cldr/upstream/ucd
+          i18n/cldr/upstream/ucd16
+          i18n/cldr/upstream/uca
+          i18n/cldr/upstream/collation
+          i18n/cldr/upstream/transforms
+          i18n/cldr/upstream/transforms_test
+        key: movies-upstream-${{ steps.i18n.outputs.upstream }}
+        enableCrossOsArchive: true
+    - name: Cache the generated runtime data
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: i18n/share/i18n
-        key: movies-i18n-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('movies/ci/siblings.lock') }}
+        key: movies-i18n-${{ runner.os }}-${{ runner.arch }}-${{ steps.i18n.outputs.revision }}-${{ steps.i18n.outputs.upstream }}
     - name: Generate the synthetic video fixtures from Ada
       shell: bash
       working-directory: ${{ github.workspace }}/videolib/tools

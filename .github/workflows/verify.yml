@@ -3,10 +3,12 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: verify-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
 permissions:
   contents: read
 
@@ -77,6 +79,11 @@ jobs:
         run: tools/bin/lifecycle_probe
         timeout-minutes: 3
       - run: tools/bin/check_all --suite-fixtures --require-tests
+      - name: Validate Linux desktop and AppStream metadata offline
+        if: runner.os == 'Linux'
+        run: |
+          desktop-file-validate share/applications/movies.desktop
+          appstreamcli validate --no-net share/metainfo/org.movies.localplayer.metainfo.xml
       - name: Fetch pinned Linux packaging tools
         if: matrix.os == 'Linux'
         shell: bash
@@ -104,6 +111,7 @@ jobs:
             sha256sum --strict -c SHA256SUMS-*
           fi
       - name: Upload downloadable Movies packages
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: movies-${{ matrix.os }}-${{ runner.arch }}-${{ github.sha }}
@@ -142,6 +150,20 @@ jobs:
             movies/obj/replace.trace
             movies/obj/restore.trace
           if-no-files-found: error
+      - &windows-diagnostics
+        name: Preserve Windows binaries and logs on failure
+        if: failure() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-diagnostics-${{ github.job }}-${{ runner.arch }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            movies/tests/bin/movies_tests.exe
+            movies/bin/movies.exe
+            movies/tools/bin/*.exe
+            movies/alire/alr_test_local.log*
+            movies/obj/install-check/app/bin/movies.exe
   desktop:
     strategy:
       fail-fast: false
@@ -188,6 +210,7 @@ jobs:
           name: live-coverage
           path: movies/obj/coverage.txt*
           if-no-files-found: error
+      - *windows-diagnostics
   sustained:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
@@ -217,7 +240,7 @@ jobs:
             movies/obj/window.csv
           if-no-files-found: error
   installation:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request'
     needs: build
     strategy:
       fail-fast: false
@@ -269,6 +292,7 @@ jobs:
       - run: tools/bin/check_install ${{ matrix.os }}
         env:
           MOVIES_DISPOSABLE_INSTALL: ${{ matrix.os }}
+      - *windows-diagnostics
   release:
     name: Publish verified release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

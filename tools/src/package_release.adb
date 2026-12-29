@@ -53,11 +53,13 @@ procedure Package_Release is
    Destination : constant String := (if Downloads then Output & "/downloads" else Output);
    Base : constant String := Output & "/movies-" & Version;
    Desktop : constant String := "share/applications/movies.desktop";
+   Metadata : constant String := "share/metainfo/org.movies.localplayer.metainfo.xml";
    Icon : constant String := "share/icons/hicolor/scalable/apps/org.movies.localplayer.svg";
    App : constant P.Application :=
      (Program => +"movies", Display_Name => +"Movies", Identifier => +"org.movies.localplayer",
       Summary => +P.Manifest_Value (Manifest, "description"), Description => +"Play local movies with sound.",
-      Maintainer => +"Bent Bracke", Homepage => +"", License => +P.Manifest_Value (Manifest, "licenses"),
+      Maintainer => +"Bent Bracke", Homepage => +"https://github.com/bracke/movies",
+      License => +P.Manifest_Value (Manifest, "licenses"),
       Deb_Section => +"video", Mac_Category => +"public.app-category.video", Mac_Icon => +"packaging/movies.icns");
    package Paths is new Ada.Containers.Indefinite_Ordered_Sets (String);
    Payload : Paths.Set;
@@ -165,6 +167,8 @@ procedure Package_Release is
       D.Create_Path (Tree & "/usr/bin");
       D.Create_Path (Tree & "/usr/share/applications");
       D.Create_Path (Tree & "/usr/share/doc/movies");
+      D.Create_Path (Tree & "/usr/share/metainfo");
+      Include_File (Metadata, Tree & "/usr/" & Metadata);
       Include_File (Desktop, Tree & "/usr/" & Desktop);
       D.Create_Path (D.Containing_Directory (Tree & "/usr/" & Icon));
       Include_File (Icon, Tree & "/usr/" & Icon);
@@ -223,6 +227,10 @@ begin
    D.Create_Path (Base & "/share/doc/movies");
    Include_File ("LICENSE", Base & "/share/doc/movies/LICENSE");
    Stage (Icon);
+   if Format in "--linux" | "--deb" then
+      Stage (Desktop);
+      Stage (Metadata);
+   end if;
    Stage ("LICENSE");
    Stage ("README.md");
    for File of F.List_Tree ("docs", "*.md") loop
@@ -240,7 +248,8 @@ begin
       Debian (Movies_Tools_Config.Alire_Host_OS, Movies_Tools_Config.Alire_Host_Arch);
    elsif Format = "--linux" then
       P.Build_Linux_Packages (App, Base, Version, Destination,
-        Extras => [(+Desktop, +("/usr/" & Desktop)), (+Icon, +("/usr/" & Icon))],
+        Extras => [(+Desktop, +("/usr/" & Desktop)), (+Icon, +("/usr/" & Icon)),
+                   (+Metadata, +("/usr/" & Metadata))],
         Deb_Recommends => [+"libpulse0", +"fonts-dejavu-core"], Rpm_Recommends => [+"pulseaudio-libs"]);
       if Downloads then
          App_Image (Machine);

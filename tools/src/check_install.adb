@@ -17,6 +17,7 @@ procedure Check_Install is
    package Env renames Ada.Environment_Variables;
    function "+" (Value : String) return Unbounded_String renames Argument;
    Mode : constant String := (if Ada.Command_Line.Argument_Count = 1 then Ada.Command_Line.Argument (1) else "");
+   Metadata : constant String := "/usr/share/metainfo/org.movies.localplayer.metainfo.xml";
    Version : constant String := Project_Tools.Packaging.Manifest_Value (F.Read_Raw_File ("alire.toml"), "version");
    Clip : constant String := D.Full_Name ("../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv");
    Original : constant String := GNAT.SHA256.Digest (F.Read_Raw_File (Clip));
@@ -101,6 +102,8 @@ begin
       end if;
       Installed := True;
       if Mode = "Linux" then
+         F.Require_Contains (Metadata, "<id>org.movies.localplayer</id>", "AppStream identifier");
+         F.Require_Contains (Metadata, ">movies.desktop</launchable>", "AppStream launcher");
          F.Require_Contains ("/usr/share/applications/movies.desktop", "Exec=movies -- %F", "launcher");
          F.Require_Contains ("/usr/share/applications/movies.desktop", "Actions=new-window;homepage;", "actions");
          F.Require_Contains ("/usr/share/applications/movies.desktop", "Exec=movies --homepage", "homepage");
@@ -163,7 +166,8 @@ begin
          raise;
    end;
    Cleanup;
-   if Mode = "Linux" and then (D.Exists ("/usr/share/applications/movies.desktop") or else
+   if Mode = "Linux" and then (D.Exists (Metadata) or else
+     D.Exists ("/usr/share/applications/movies.desktop") or else
      D.Exists ("/usr/share/icons/hicolor/scalable/apps/org.movies.localplayer.svg"))
    then
       raise Program_Error with "desktop assets remain after removal";
