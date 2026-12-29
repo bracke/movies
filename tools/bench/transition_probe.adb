@@ -63,7 +63,7 @@ procedure Transition_Probe is
    end Send;
 
    procedure Sample (Speed, Track : Positive; Offset : Videolib.Tick := 0) is
-      Start : constant Ada.Real_Time.Time := Clock;
+      Last_Progress : Ada.Real_Time.Time := Clock;
       Peak, Last : Videolib.Tick := 0;
       Count : Natural := 0;
    begin
@@ -81,10 +81,15 @@ procedure Transition_Probe is
                   end if;
                   Peak := Videolib.Tick'Max (Peak, abs (Last - S.Audio_Position.Value - Offset));
                   Count := Count + 1;
+                  Last_Progress := Clock;
                end if;
             end if;
          end;
-         Check (Clock - Start < Seconds (3), "clock stalled");
+         --  Time out an actual stall, even when ten distinct frames take longer at 0.25x.
+         if Clock - Last_Progress >= Seconds (3) then
+            raise Program_Error with "clock stalled at speed" & Speed'Image & "/4 after" & Count'Image &
+              " samples, frame ns" & Last'Image & " audio ns" & Bus.Current.Status.Audio_Position.Value'Image;
+         end if;
          delay 0.002;
       end loop;
       Put_Line ("track" & Track'Image & " speed" & Speed'Image & "/4 peak ns" & Peak'Image);

@@ -13,7 +13,7 @@ begin
       D.Create_Directory (Mount);
       Run ("mount Movies image", ".", "/usr/bin/hdiutil",
            Arguments ([+"attach", +"-readonly", +"-nobrowse", +"-mountpoint", +Mount,
-                       +(Destination & "/movies-" & Version & "-macos.dmg")]));
+                       +(Destination & "/movies-" & Version & "-" & Mac_Platform & ".dmg")]));
       begin
          Run ("bundle smoke", Mount, Mount & "/Movies.app/Contents/MacOS/movies",
               Arguments ([+"--headless-smoke"]));

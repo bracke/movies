@@ -85,13 +85,13 @@ The configuration uses local development storage and dry-run coordination. No ta
 
 ## CI
 
-Movies CI runs on every push, pull request and manual dispatch using GitHub-hosted Linux, Windows and Intel macOS runners. It creates an isolated Alire environment to parse the application, tests and tools with GNAT 15.2.1 without resolving sibling pins. It compiles Movies.Timeline with assertions and overflow checks and compares 50,304 seek positions against a wider integer calculation. Extreme offsets exercise saturation.
+Movies CI runs on every push, pull request and manual dispatch using GitHub-hosted Linux, Windows, Intel macOS and Apple Silicon runners. It creates an isolated Alire environment to parse the application, tests and tools without resolving sibling pins. It compiles Movies.Timeline with assertions and overflow checks and compares 50,304 seek positions against a wider integer calculation. Extreme offsets exercise saturation.
 
-Verify Movies runs the build and desktop matrices on pushes to main, v* tags and manual dispatch. The sustained and disposable installation jobs run only on manual dispatch. Pull requests use the hosted workflow only. Keep write access to main and release tags restricted to trusted maintainers.
+Verify Movies runs the build and desktop matrices on pushes to main, v* tags and manual dispatch. The sustained and disposable installation jobs run on manual dispatch and v* tags. Pull requests use the hosted workflow only. Keep write access to main and release tags restricted to trusted maintainers.
 
-All jobs run on disposable GitHub-hosted Ubuntu 24.04, Windows or Intel macOS machines. The prepare action installs system libraries and GNAT 15.2.1, checks out the public commits in ci/siblings.lock and applies the three Movies integration patches to those temporary copies. It generates the synthetic Videolib fixtures from Ada. No runner needs preinstalled project checkouts.
+All jobs run on disposable GitHub-hosted Ubuntu 24.04, Windows or macOS machines. Apple Silicon uses GNAT 15.3.1 with the pins adjusted in disposable manifests. The other platforms use GNAT 15.2.1. The prepare action installs system libraries, checks out the public commits in ci/siblings.lock and applies the three Movies integration patches to those temporary copies. It generates the synthetic Videolib fixtures from Ada. No runner needs preinstalled project checkouts.
 
-The hosted suite uses `check_all --suite-fixtures` to validate all 12 suite inputs. It omits the separately encoded 1080p benchmark file, which the full local and release checks still require. The desktop jobs use Xvfb and PulseAudio on Linux and configure software Vulkan on Windows and macOS. Virtual output does not establish physical display, speaker or hotplug acceptance. A failed or unavailable device check remains visible separately from the package build. All three builds run the manual clock cases. Linux also runs the export fault probes, generates public documentation and runs the timeline proof.
+The hosted suite uses `check_all --suite-fixtures` to validate all 12 suite inputs. It omits the separately encoded 1080p benchmark file, which the full local and release checks still require. The desktop jobs use Xvfb and PulseAudio on Linux and configure software Vulkan on Windows and macOS. Virtual output does not establish physical display, speaker or hotplug acceptance. A failed or unavailable device check remains visible separately from the package build. All four builds run the manual clock cases. Linux also runs the export fault probes, generates public documentation and runs the timeline proof.
 
 Each successful native build runs `tools/bin/package_release --downloads` after the build checks. The command stages the release executable and resources, verifies the version, runs the headless smoke and creates a fresh `obj/package/downloads` directory. Move any prior downloads aside before rerunning. The workflow uploads only that directory with the OS, architecture and commit in the artifact name. Development artifacts provide no release sign-off.
 
@@ -101,7 +101,15 @@ Each successful native build runs `tools/bin/package_release --downloads` after 
 
 The sustained Linux job generates a fresh 30-minute local AVI with a silent PCM track. It records wall time, video PTS and device position, then repeats through the Vulkan window with a separate 32-minute timeout. Both CSV files are uploaded even on failure when available. See BENCHMARKS.md for criteria. A desktop job separately verifies the Vulkan presentation path.
 
-The installation matrix uses a separate fresh GitHub-hosted machine for each platform. Each runner builds a native package, installs it, checks the installed version, opens the PCM fixture headlessly and with Vulkan and audio, then removes the application and checks the input digest and a settings file seeded before installation. Discard the runner after the job, including on failure. The installation tool refuses to run outside its explicit CI environment. CI retains build logs, Linux proof and API output, live coverage and packages from successful installation checks. Use manual dispatch to run installation and sustained playback checks.
+The installation matrix uses a separate fresh GitHub-hosted machine for each platform. Each runner verifies the checksums of the build artifact, installs its native installer, checks the installed version, opens the PCM fixture headlessly and with Vulkan and audio, then removes the application and checks the input digest and a settings file seeded before installation. Discard the runner after the job, including on failure. The installation tool refuses to run outside its explicit CI environment. CI retains build logs, Linux proof and API output, live coverage and native package artifacts.
+
+Development packages include the UTC commit timestamp and short SHA in their filenames via `MOVIES_BUILD_ID`.
+Tag builds require `v` followed by the exact alire.toml version and omit the development identifier.
+Linux generates the extra offline 1080p input for the tag release check.
+A tag push requires portable checks, native builds, reviewed release evidence, live desktop tests,
+sustained playback and installation tests before publication. The release job verifies the tag commit,
+checks the ten expected packages against the four platform manifests and publishes them with SHA256SUMS.
+Manual dispatch never publishes a release.
 
 ## Additional Linux checks
 

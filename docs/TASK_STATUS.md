@@ -2,6 +2,15 @@
 
 Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
 
+CI now targets Linux x86-64, Windows x86-64 and both Mac architectures on GitHub-hosted runners.
+Development packages carry a commit timestamp and SHA. Tag publication requires ten verified packages,
+the reviewed release gate and successful desktop, sustained playback and installer checks.
+Local Linux checks passed for four package digests, both AppImage smoke modes, virtual audio,
+single-track and multitrack Vulkan playback and transitions with a 200 ms virtual PulseAudio buffer.
+The transition probe retains the 80 ms limit and detects three seconds without sample progress.
+Release validation with synthetic files rejected incorrect tags and missing, modified or extra packages.
+The new hosted matrices and actual release publication remain unverified. Release stays blocked.
+
 The Verify Movies native builds now package per-platform downloads after checks. On Linux x86-64, local packaging produced an AppImage, DEB, RPM and tar.gz. The AppImage passed headless and GUI fixture checks in extraction mode and resolved its bundled GLFW. Extracted DEB and tar.gz binaries passed the headless smoke. The RPM passed an archive integrity check. Windows and macOS package tests, mounted FUSE execution and GitHub artifact delivery remain unverified.
 
 All workflows now target GitHub-hosted machines. The two earlier queued native workflow runs were cancelled. CI provisions the dependencies from 25 verified public commits, applies the three integration patches to disposable copies and generates the synthetic fixtures. A clean patch replay reproduced the local integration sources byte for byte. Source checks passed locally in both full and suite-only modes. Native packaging, desktop probes and manual installation and soak jobs still require successful run evidence.

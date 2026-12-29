@@ -1,6 +1,8 @@
 name: Movies CI
 on:
   push:
+    branches: ["**"]
+  workflow_call:
   pull_request:
   workflow_dispatch:
 
@@ -13,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -25,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: alire-project/setup-alire@fc4c8ce471aa30b3af0d39ce15add1ee9eaf28f2 # v6.0.0
         with:
-          toolchain: gnat_native=15.2.1 gprbuild
+          toolchain: gnat_native=${{ runner.arch == 'ARM64' && '15.3.1' || '15.2.1' }} gprbuild
       - name: Create an isolated toolchain environment without sibling pins
         run: alr -n init --bin movies_ci
       - name: Parse application, test and tool sources with Ada 2022 and enforce source width

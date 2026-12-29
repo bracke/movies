@@ -3,6 +3,19 @@ description: Provision a disposable GitHub runner with pinned Ada dependencies a
 runs:
   using: composite
   steps:
+    - name: Identify the package build and reject mismatched tags
+      shell: bash
+      working-directory: ${{ github.workspace }}/movies
+      run: |
+        version="$(sed -n 's/^version = "\(.*\)"$/\1/p' alire.toml)"
+        [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "::error::Tag must match v$version"; exit 1; }
+        else
+          stamp="$(TZ=UTC git show -s --date=format-local:%Y%m%d%H%M --format=%cd HEAD)"
+          echo "MOVIES_BUILD_ID=$stamp.g${GITHUB_SHA:0:12}" >> "$GITHUB_ENV"
+        fi
+        echo "MOVIES_VERSION=$version" >> "$GITHUB_ENV"
     - name: Materialize pinned dependencies in the runner workspace
       shell: bash
       working-directory: ${{ github.workspace }}
@@ -58,14 +71,22 @@ runs:
         echo 'C:\Program Files (x86)\Inno Setup 6' >> "$GITHUB_PATH"
     - uses: alire-project/setup-alire@fc4c8ce471aa30b3af0d39ce15add1ee9eaf28f2
       with:
-        toolchain: gnat_native=15.2.1 gprbuild
+        toolchain: gnat_native=${{ runner.arch == 'ARM64' && '15.3.1' || '15.2.1' }} gprbuild
+    - name: Select the available native GNAT for Apple Silicon in temporary manifests
+      if: runner.os == 'macOS' && runner.arch == 'ARM64'
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        find . -name alire.toml -not -path '*/alire/*' -print0 |
+          xargs -0 sed -i '' 's/gnat_native = "=15.2.1"/gnat_native = "=15.3.1"/g'
+        grep -q 'gnat_native = "=15.3.1"' movies/alire.toml
     - name: Configure Alire
       shell: bash
       run: alr settings --global --set solver.timeout 600
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: i18n/share/i18n
-        key: movies-i18n-${{ runner.os }}-${{ hashFiles('movies/ci/siblings.lock') }}
+        key: movies-i18n-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('movies/ci/siblings.lock') }}
     - name: Generate the synthetic video fixtures from Ada
       shell: bash
       working-directory: ${{ github.workspace }}/videolib/tools

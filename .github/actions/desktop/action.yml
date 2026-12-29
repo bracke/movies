@@ -12,6 +12,11 @@ runs:
         pulseaudio --start --exit-idle-time=-1
         pactl load-module module-null-sink sink_name=movies_ci
         pactl set-default-sink movies_ci
+        # Keep the virtual device clock running between short clips and device restarts.
+        pacat --playback --raw --device=movies_ci --latency-msec=20 < /dev/zero > "$RUNNER_TEMP/pacat.log" 2>&1 &
+        stream=$!
+        sleep 1
+        kill -0 "$stream"
     - name: Register the Mesa software Vulkan driver
       if: runner.os == 'Windows'
       shell: bash

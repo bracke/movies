@@ -10,7 +10,11 @@ Open a successful native build in [Verify Movies](https://github.com/bracke/movi
 |---|---|
 | Linux x86-64 | AppImage, tar.gz, DEB and RPM |
 | Windows | Portable ZIP and setup EXE |
-| macOS | Movies.app in a DMG and tar.gz |
+| macOS Intel and Apple Silicon | Movies.app in a DMG and tar.gz |
+
+Development filenames include the commit time in UTC and the first 12 characters of the commit ID.
+Check the extracted files with `sha256sum -c SHA256SUMS-*` on Linux or `shasum -a 256 -c SHA256SUMS-*` on macOS.
+On Windows, compare `Get-FileHash movies-*` in PowerShell with the included SHA256SUMS file.
 
 For the Linux AppImage, run `chmod +x movies-*.AppImage` and then `./movies-*.AppImage` in the extracted directory. Use `--appimage-extract-and-run` if FUSE is unavailable. The AppImage bundles GLFW. It needs a compatible Linux desktop, Vulkan loader and driver, fonts and a PulseAudio-compatible audio service.
 

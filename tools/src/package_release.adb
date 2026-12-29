@@ -3,6 +3,7 @@ with Ada.Characters.Handling;
 with Ada.Strings.Fixed;
 with Project_Tools.Text;
 with Ada.Command_Line;
+with Ada.Environment_Variables;
 with Ada.Directories;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -20,14 +21,32 @@ procedure Package_Release is
    use Project_Tools.Processes;
    function "+" (S : String) return P.Unbounded_String renames Ada.Strings.Unbounded.To_Unbounded_String;
    Manifest : constant String := F.Read_Raw_File ("alire.toml");
-   Version : constant String := P.Manifest_Value (Manifest, "version");
+   Source_Version : constant String := P.Manifest_Value (Manifest, "version");
    Target : constant String :=
      (if Ada.Command_Line.Argument_Count = 0 then "--stage" else Ada.Command_Line.Argument (1));
    Downloads : constant Boolean := Target = "--downloads";
+   function Distribution_Version return String is
+      Build : constant String := Ada.Environment_Variables.Value ("MOVIES_BUILD_ID", "");
+   begin
+      if not Downloads or else Build = "" then
+         return Source_Version;
+      end if;
+      if Build'Length /= 26 or else Build (13 .. 14) /= ".g"
+        or else (for some C of Build (1 .. 12) => C not in '0' .. '9')
+        or else (for some C of Build (15 .. 26) => C not in '0' .. '9' | 'a' .. 'f')
+      then
+         raise P.Packaging_Error with "invalid MOVIES_BUILD_ID";
+      end if;
+      return Source_Version & "-" & Build;
+   end Distribution_Version;
+   Version : constant String := Distribution_Version;
    function Package_For (Host : String) return String is
      (if Downloads then "--" & Host else Target);
    Format : constant String := Package_For (Movies_Tools_Config.Alire_Host_OS);
-   Machine : constant String := Movies_Tools_Config.Alire_Host_Arch;
+   function Architecture (Value : String) return String is
+     (if Value = "aarch64" then "arm64" else Value);
+   Machine : constant String := Architecture (Movies_Tools_Config.Alire_Host_Arch);
+   Mac_Platform : constant String := (if Downloads then "macos-" & Machine else "macos");
    Windows : constant Boolean := Movies_Tools_Config.Alire_Host_OS = "windows";
    Program : constant String := (if Windows then "bin/movies.exe" else "bin/movies");
    Output : constant String := "obj/package";
@@ -126,6 +145,7 @@ procedure Package_Release is
    end Runtime;
 
    procedure Archive (Host_OS : String) is separate;
+   procedure Checksums (Host_OS : String) is separate;
    procedure App_Image (Arch : String) is separate;
 
    procedure Debian (Host, Arch : String) is
@@ -193,7 +213,7 @@ begin
      or Ada.Command_Line.Argument_Count > 1 then
       raise Constraint_Error with "package_release [--downloads|--stage|--deb|--linux|--macos|--windows]";
    end if;
-   F.Require_Contains ("src/movies.ads", """" & Version & """", "version mismatch");
+   F.Require_Contains ("src/movies.ads", """" & Source_Version & """", "version mismatch");
    Stage (Program);
    if not Windows then
       GNAT.OS_Lib.Set_Executable (Base & "/" & Program);
@@ -226,7 +246,7 @@ begin
          App_Image (Machine);
       end if;
    elsif Format = "--macos" then
-      P.Build_Mac_Disk_Image (App, Base, Version, Destination, "macos",
+      P.Build_Mac_Disk_Image (App, Base, Version, Destination, Mac_Platform,
         Documents => [(+"Matroska", +"org.matroska.mkv", +"public.movie", +"mkv", +"video/x-matroska"),
                       (+"WebM", +"org.webmproject.webm", +"public.movie", +"webm", +"video/webm"),
                       (+"MP4", +"public.mpeg-4", +"public.movie", +"mp4", +"video/mp4"),
@@ -241,6 +261,7 @@ begin
    end if;
    if Downloads then
       Archive (Movies_Tools_Config.Alire_Host_OS);
+      Checksums (Movies_Tools_Config.Alire_Host_OS);
    end if;
    Ada.Text_IO.Put_Line (Base);
 end Package_Release;
