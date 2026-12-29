@@ -2,6 +2,13 @@
 
 Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
 
+The live coverage suite now measures transitions and checks the 4,096-character input bound.
+Linux negative tests remove the display variables in child processes and require status 77 from the
+live probe and status 1 from an ordinary launch. The required live tests still need a working display.
+The virtual sound server uses a 200 ms buffer for timing probes only. The standalone short playback
+probe reported 75 frames, zero missed publications, 74 paired samples and a 14.875 ms peak offset.
+A local coverage run measured 90.13% but changed dependency sources invalidated its evidence.
+
 Native build and desktop checks now cover pull requests targeting main. Main pushes request installation
 checks on all four runners after successful builds. Windows failures retain available binaries and logs
 for three days. A separate cache shares raw i18n downloads across platforms. Local checks verified

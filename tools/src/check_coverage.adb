@@ -1,3 +1,4 @@
+with Movies_Tools_Config;
 with Evidence_Inputs;
 with Fixture_Evidence;
 with Ada.Command_Line;
@@ -21,6 +22,7 @@ procedure Check_Coverage is
    Log : Unbounded_String;
    Errors : Natural := 0;
    Project : constant String := Ada.Environment_Variables.Value ("MOVIES_QUALITY_PROJECT", "");
+   function Linux (Host : String) return Boolean is (Host = "linux");
    Live : constant Boolean := Ada.Command_Line.Argument_Count = 1 and then Ada.Command_Line.Argument (1) = "--live";
 
    function Identification return String is
@@ -111,16 +113,35 @@ begin
    then
       raise Program_Error with "bad audio probe accepted";
    end if;
+   if Run_Status ("overlong path", ".", "bin/movies",
+                  Arguments ([Argument ("--headless-gui"), Argument (String'(1 .. 4_097 => 'a'))])) /= 1
+   then
+      raise Program_Error with "CLI accepted an overlong input path";
+   end if;
    if Live then
       declare
          Clip : constant String := "../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv";
       begin
+         if Linux (Movies_Tools_Config.Alire_Host_OS) then
+            --  Distinguish an unavailable display in probe mode from a normal launch failure.
+            if Run_Status ("missing display probe", ".", "/usr/bin/env",
+                           Arguments ([Argument ("-u"), Argument ("DISPLAY"), Argument ("-u"),
+                                       Argument ("WAYLAND_DISPLAY"), Argument ("bin/movies"),
+                                       Argument ("--live-smoke"), Argument (Clip)])) /= 77
+              or else Run_Status ("missing display launch", ".", "/usr/bin/env",
+                                  Arguments ([Argument ("-u"), Argument ("DISPLAY"), Argument ("-u"),
+                                              Argument ("WAYLAND_DISPLAY"), Argument ("bin/movies"),
+                                              Argument ("--no-resume"), Argument (Clip)])) /= 1
+            then
+               raise Program_Error with "unexpected exit status without a display";
+            end if;
+         end if;
          Run ("audio", ".", "bin/movies", Arguments ([Argument ("--audio-smoke"), Argument (Clip)]));
          Run ("Vulkan", ".", "bin/movies", Arguments ([Argument ("--live-smoke"), Argument (Clip)]));
          Run ("probe build", ".", Command, Arguments
               ([Argument ("-n"), Argument ("exec"), Argument ("--"), Argument ("gprbuild"), Argument ("-p"),
                 Argument ("-P"), Argument ("tools/benchmark.gpr"), Argument ("track_fixture.adb"),
-                Argument ("window_probe.adb"), Argument ("soak_fixture.adb")]));
+                Argument ("window_probe.adb"), Argument ("soak_fixture.adb"), Argument ("transition_probe.adb")]));
          if not Ada.Directories.Exists ("obj/multitrack.mkv") then
             Run ("track fixture", ".", "tools/bin/track_fixture", Argument_Vectors.Empty_Vector);
          end if;
@@ -135,6 +156,13 @@ begin
          if not Fixture_Evidence ("tests/fixtures/MANIFEST.md", Generated => "obj/short.avi") then
             raise Program_Error with "unexpected window fixture";
          end if;
+         --  Keep the short device-switch smoke on the default buffer. Only the timing probes
+         --  need the extra queue space configured for the hosted virtual sound server.
+         if Ada.Environment_Variables.Exists ("MOVIES_TIMING_LATENCY_MSEC") then
+            Ada.Environment_Variables.Set
+              ("PULSE_LATENCY_MSEC", Ada.Environment_Variables.Value ("MOVIES_TIMING_LATENCY_MSEC"));
+         end if;
+         Run ("transitions", ".", "tools/bin/transition_probe", Argument_Vectors.Empty_Vector);
          Run ("window timing", ".", "tools/bin/window_probe", Arguments ([Argument ("--short")]));
       end;
    end if;

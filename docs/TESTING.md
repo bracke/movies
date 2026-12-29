@@ -115,6 +115,12 @@ Each successful native build runs `tools/bin/package_release --downloads` after 
 * Windows requires Inno Setup, ldd and 7z on PATH. The ZIP is integrity-tested and contains the same staged tree as the installer.
 * macOS requires the native DMG tools and the Vulkan stack. The archive step mounts the DMG read-only, runs the bundled executable's headless smoke, archives Movies.app with its frameworks and detaches the image.
 
+The Linux virtual sink stays active between clips. The hosted desktop setup exports
+`MOVIES_TIMING_LATENCY_MSEC=200` for the transition, playback timing and window timing probes.
+The short audio and device-switch tests use the default buffer. For local virtual-sink coverage,
+set the same variable before `tools/bin/check_coverage --live`. For standalone timing probes,
+set `PULSE_LATENCY_MSEC=200` on those commands only. Keep the 80 ms limit and all frame checks.
+
 The sustained Linux job generates a fresh 30-minute local AVI with a silent PCM track. It records wall time, video PTS and device position, then repeats through the Vulkan window with a separate 32-minute timeout. Both CSV files are uploaded even on failure when available. See BENCHMARKS.md for criteria. A desktop job separately verifies the Vulkan presentation path.
 
 The installation matrix uses a separate fresh GitHub-hosted machine for each platform. Each runner verifies the checksums of the build artifact, installs its native installer, checks the installed version, opens the PCM fixture headlessly and with Vulkan and audio, then removes the application and checks the input digest and a settings file seeded before installation. Discard the runner after the job, including on failure. The installation tool refuses to run outside its explicit CI environment. CI retains build logs, Linux proof and API output, live coverage and native package artifacts.

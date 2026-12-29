@@ -194,8 +194,7 @@ jobs:
       - run: bin/movies --live-smoke obj/multitrack.mkv
       - name: Check track, rate and delay changes
         run: |
-          # Allow headroom above the player's 100 ms queue during rate changes on the virtual sink.
-          if [[ "$RUNNER_OS" == Linux ]]; then export PULSE_LATENCY_MSEC=200; fi
+          if [[ "$RUNNER_OS" == Linux ]]; then export PULSE_LATENCY_MSEC="$MOVIES_TIMING_LATENCY_MSEC"; fi
           tools/bin/transition_probe
         timeout-minutes: 1
       - if: matrix.os == 'Linux'
@@ -227,9 +226,9 @@ jobs:
       - run: alr -n --chdir=tools build
       - run: tools/bin/soak_fixture
       - run: tools/bin/check_all --suite-fixtures --require-soak
-      - run: tools/bin/playback_probe obj/soak.avi --soak
+      - run: PULSE_LATENCY_MSEC="$MOVIES_TIMING_LATENCY_MSEC" tools/bin/playback_probe obj/soak.avi --soak
         timeout-minutes: 32
-      - run: tools/bin/window_probe > obj/window.csv
+      - run: PULSE_LATENCY_MSEC="$MOVIES_TIMING_LATENCY_MSEC" tools/bin/window_probe > obj/window.csv
         timeout-minutes: 32
       - uses: actions/upload-artifact@v4
         if: always()

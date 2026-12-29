@@ -17,6 +17,8 @@ runs:
         stream=$!
         sleep 1
         kill -0 "$stream"
+        # Allow headroom above the player's 100 ms queue for frame timing and rate changes only.
+        echo "MOVIES_TIMING_LATENCY_MSEC=200" >> "$GITHUB_ENV"
     - name: Register the Mesa software Vulkan driver
       if: runner.os == 'Windows'
       shell: bash
