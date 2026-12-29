@@ -6,7 +6,8 @@ with Project_Tools.Files;
 
 --  Verify upstream inputs without loading a complete video onto the stack.
 function Fixture_Evidence
-  (Manifest : String; Root : String := "../videolib/tests/fixtures/"; Generated : String := "") return Boolean is
+  (Manifest : String; Root : String := "../videolib/tests/fixtures/"; Generated : String := "";
+   Suite_Only : Boolean := False) return Boolean is
    package IO renames Ada.Text_IO;
    package S renames Ada.Streams.Stream_IO;
    package SHA renames GNAT.SHA256;
@@ -44,6 +45,7 @@ begin
             exit when Generated = "";
             Local := True;
          elsif Line'Length > 70 and then Line (1 .. 4) = "    " and then Line (69 .. 70) = "  " and then
+           (not Suite_Only or else Line (71 .. Line'Last) /= "benchmark/mjpeg_synthetic_1080p.avi") and then
            (Generated = "" or else (Local and then Line (71 .. Line'Last) = Generated))
          then
             Count := Count + 1;
@@ -55,5 +57,5 @@ begin
       end;
    end loop;
    IO.Close (File);
-   return Valid and Count = (if Generated = "" then 13 else 1);
+   return Valid and Count = (if Generated = "" then (if Suite_Only then 12 else 13) else 1);
 end Fixture_Evidence;

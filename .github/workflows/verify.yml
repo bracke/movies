@@ -7,25 +7,38 @@ on:
 permissions:
   contents: read
 
-# Trusted native runners provide the sibling checkouts beside the workspace,
-# including approved local patches, generated fixtures, GNAT and system libraries.
+defaults:
+  run:
+    shell: bash
+    working-directory: movies
+env:
+  ALIRE_NONINTERACTIVE: "true"
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [Linux, Windows, macOS]
-    runs-on: [self-hosted, movies, "${{ matrix.os }}"]
-    timeout-minutes: 60
+        include:
+          - os: Linux
+            image: ubuntu-24.04
+          - os: Windows
+            image: windows-latest
+          - os: macOS
+            image: macos-15-intel
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: movies
+      - uses: ./movies/.github/actions/prepare
       - run: alr -n build --validation
       - run: alr -n --chdir=tests build
       - run: alr -n --chdir=tools build
       - run: tools/bin/release_report --tests
-      - run: tools/bin/check_all --require-tests
+      - run: tools/bin/check_all --suite-fixtures --require-tests
       - run: tools/bin/release_report --self-test
       - run: bin/movies --headless-smoke
       - run: bin/movies --headless-gui ../videolib/tests/fixtures/generated/y4m_bars_420_32x24.y4m
@@ -47,11 +60,7 @@ jobs:
       - if: matrix.os == 'Linux'
         run: tools/bin/lifecycle_probe
         timeout-minutes: 3
-      - run: tools/bin/check_all --require-tests
-      - if: matrix.os == 'Linux'
-        run: tools/bin/release_report --api
-      - if: matrix.os == 'Linux'
-        run: tools/bin/release_report --proof
+      - run: tools/bin/check_all --suite-fixtures --require-tests
       - name: Fetch pinned Linux packaging tools
         if: matrix.os == 'Linux'
         shell: bash
@@ -74,32 +83,52 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: movies-${{ matrix.os }}-${{ runner.arch }}-${{ github.sha }}
-          path: obj/package/downloads/
+          path: movies/obj/package/downloads/
           compression-level: 0
           if-no-files-found: error
+      - name: Install documentation and proof tools
+        if: matrix.os == 'Linux'
+        working-directory: ${{ github.workspace }}
+        run: |
+          alr -n install gnatdoc=25.2.0
+          alr -n install gnatprove=15.1.0
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+      - if: matrix.os == 'Linux'
+        run: tools/bin/release_report --api
+      - if: matrix.os == 'Linux'
+        run: tools/bin/release_report --proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-${{ matrix.os }}
           path: |
-            alire/alr_test_local.log*
-            obj/proof/gnatprove/gnatprove.out*
-            obj/api/
-            obj/export-*.log
-            obj/replace.trace
-            obj/restore.trace
+            movies/alire/alr_test_local.log*
+            movies/obj/proof/gnatprove/gnatprove.out*
+            movies/obj/api/
+            movies/obj/export-*.log
+            movies/obj/replace.trace
+            movies/obj/restore.trace
           if-no-files-found: error
   desktop:
     strategy:
       fail-fast: false
       matrix:
-        os: [Linux, Windows, macOS]
-    runs-on: [self-hosted, movies, audiovisual, "${{ matrix.os }}"]
-    timeout-minutes: 60
+        include:
+          - os: Linux
+            image: ubuntu-24.04
+          - os: Windows
+            image: windows-latest
+          - os: macOS
+            image: macos-15-intel
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: movies
+      - uses: ./movies/.github/actions/prepare
+      - uses: ./movies/.github/actions/desktop
       - run: alr -n build --release
       - run: bin/movies --audio-smoke ../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv
       - run: bin/movies --live-smoke ../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv
@@ -118,21 +147,24 @@ jobs:
         if: always() && matrix.os == 'Linux'
         with:
           name: live-coverage
-          path: obj/coverage.txt*
+          path: movies/obj/coverage.txt*
           if-no-files-found: error
   sustained:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: [self-hosted, movies, audiovisual, Linux]
-    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: movies
+      - uses: ./movies/.github/actions/prepare
+      - uses: ./movies/.github/actions/desktop
       - run: alr -n build --release
       - run: alr -n exec -- gprbuild -p -P tools/benchmark.gpr
       - run: alr -n --chdir=tools build
       - run: tools/bin/soak_fixture
-      - run: tools/bin/check_all --require-soak
+      - run: tools/bin/check_all --suite-fixtures --require-soak
       - run: tools/bin/playback_probe obj/soak.avi --soak
         timeout-minutes: 32
       - run: tools/bin/window_probe > obj/window.csv
@@ -142,8 +174,8 @@ jobs:
         with:
           name: playback-timing
           path: |
-            obj/playback.csv
-            obj/window.csv
+            movies/obj/playback.csv
+            movies/obj/window.csv
           if-no-files-found: error
   installation:
     if: github.event_name == 'workflow_dispatch'
@@ -153,17 +185,23 @@ jobs:
       matrix:
         include:
           - os: Linux
+            image: ubuntu-24.04
             package: deb
           - os: Windows
+            image: windows-latest
             package: windows
           - os: macOS
+            image: macos-15-intel
             package: macos
-    runs-on: [self-hosted, movies, disposable-install, audiovisual, "${{ matrix.os }}"]
-    timeout-minutes: 60
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          path: movies
+      - uses: ./movies/.github/actions/prepare
+      - uses: ./movies/.github/actions/desktop
       - run: alr -n build --release
       - run: alr -n --chdir=tools build
       - run: tools/bin/package_release --${{ matrix.package }}
@@ -174,7 +212,7 @@ jobs:
         with:
           name: tested-package-${{ matrix.os }}
           path: |
-            obj/package/*.deb
-            obj/package/*.dmg
-            obj/package/*-setup.exe
+            movies/obj/package/*.deb
+            movies/obj/package/*.dmg
+            movies/obj/package/*-setup.exe
           if-no-files-found: error

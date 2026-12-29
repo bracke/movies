@@ -1,0 +1,33 @@
+name: Configure hosted desktop
+description: Prepare virtual devices on disposable runners for the audiovisual probes.
+runs:
+  using: composite
+  steps:
+    - name: Start Xvfb and a PulseAudio sink
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+        echo "DISPLAY=:99" >> "$GITHUB_ENV"
+        pulseaudio --start --exit-idle-time=-1
+        pactl load-module module-null-sink sink_name=movies_ci
+        pactl set-default-sink movies_ci
+    - name: Register the Mesa software Vulkan driver
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        /c/msys64/usr/bin/pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa
+        manifest=(/c/msys64/ucrt64/share/vulkan/icd.d/*lvp*.json)
+        test -f "${manifest[0]}"
+        icd="$(cygpath -w "${manifest[0]}")"
+        echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
+        echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+        reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$icd" //t REG_DWORD //d 0 //f
+    - name: Configure software Vulkan
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install mesa
+        manifest="$(find "$(brew --prefix mesa)" -name '*lvp*.json' -print -quit)"
+        test -f "$manifest"
+        echo "VK_ICD_FILENAMES=$manifest" >> "$GITHUB_ENV"

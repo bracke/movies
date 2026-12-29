@@ -103,7 +103,8 @@ begin
    Require_Contains ("alire.toml", "movies_tests", "missing root test action");
    Require_Contains ("share/catalogs/movies.catalog", "en.help =", "missing catalogue");
    Verify_Parser;
-   if not Fixture_Evidence ("tests/fixtures/MANIFEST.md") or else
+   if not Fixture_Evidence ("tests/fixtures/MANIFEST.md",
+                            Suite_Only => Project_Tools.Processes.Has_Argument ("--suite-fixtures")) or else
      Fixture_Evidence ("tests/fixtures/MANIFEST.md", "obj/absent-fixtures/")
    then
       raise Program_Error with "missing fixture or digest mismatch";

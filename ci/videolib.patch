@@ -1,0 +1,1143 @@
+diff --git a/alire.toml b/alire.toml
+index d85d42f2af80b3bf2f96206efc36ff88f2f2b3bd..bd4772864f26a0c2a40e394433fa1f0ab6950519 100644
+--- a/alire.toml
++++ b/alire.toml
+@@ -27,0 +28,3 @@ audiolib = "*"
++[[depends-on]]
++hostkit = "*"
++
+diff --git a/src/videolib-limits.adb b/src/videolib-limits.adb
+index 121dc967cadc815efbb7ee84674c1b2c2748a731..08f5bba030081f8d3293c00e6462cb5c28440d84 100644
+--- a/src/videolib-limits.adb
++++ b/src/videolib-limits.adb
+@@ -30 +30,2 @@ package body Videolib.Limits is
+-     (Max_Side                   => Positive'Min (Current.Max_Side, Requested.Max_Side),
++     (Regular_Only               => Current.Regular_Only or Requested.Regular_Only,
++      Max_Side                   => Positive'Min (Current.Max_Side, Requested.Max_Side),
+diff --git a/src/videolib-limits.ads b/src/videolib-limits.ads
+index cb391f5125da3af06381e1f8c1523f03b8f781b7..cdd2895f247598871e601f447eff50581694b5d8 100644
+--- a/src/videolib-limits.ads
++++ b/src/videolib-limits.ads
+@@ -48,0 +49 @@ package Videolib.Limits is
++   --  @field Regular_Only Require an opened regular file with no final symbolic link for path inputs.
+@@ -49,0 +51 @@ package Videolib.Limits is
++      Regular_Only               : Boolean := False;
+@@ -97 +99,2 @@ package Videolib.Limits is
+-     (Max_Side                   => 65_535,
++     (Regular_Only               => False,
++      Max_Side                   => 65_535,
+diff --git a/src/videolib-playback.adb b/src/videolib-playback.adb
+index 303d3bd83b1581e0c1915d681683bcc371705be6..73394479a71f62c6d751260cd9b473c8f9ad4aa6 100644
+--- a/src/videolib-playback.adb
++++ b/src/videolib-playback.adb
+@@ -63,0 +64 @@ package body Videolib.Playback is
++      procedure Resize (Frames : Positive);
+@@ -144,0 +146,5 @@ package body Videolib.Playback is
++      procedure Resize (Frames : Positive) is
++      begin
++         Capacity := Positive'Min (Max_Ahead, Frames);
++      end Resize;
++
+@@ -319 +325,3 @@ package body Videolib.Playback is
+-         Accepted := not Stopping and then Item.Gen = Gen and then Count < Capacity;
++         Accepted := not Stopping and then Item.Gen = Gen and then Count < Max_Ahead;
++         --  Next_Work enforces Capacity. Keep the one frame that may have
++         --  started decoding before a reduction in the read-ahead target.
+@@ -2090,0 +2099,9 @@ package body Videolib.Playback is
++   procedure Set_Lookahead (Item : in out Session; Frames : Positive) is
++   begin
++      if Item.Shared /= null then
++         Item.Options.Ahead_Frames := Positive'Min (Frames, Positive'Min (Max_Ahead,
++            Item.Bounds.Max_Output_Queue_Frames));
++         Item.Shared.Resize (Item.Options.Ahead_Frames);
++      end if;
++   end Set_Lookahead;
++
+diff --git a/src/videolib-playback.ads b/src/videolib-playback.ads
+index 37608d2c942c92dd63933c1ff10d52ace0b30a09..d7a0154165351d9094e40ddf9ab5dcc9f3c55b3c 100644
+--- a/src/videolib-playback.ads
++++ b/src/videolib-playback.ads
+@@ -478,0 +479,6 @@ package Videolib.Playback is
++   --  Adjust asynchronous read-ahead within the session's output limit.
++   --  Already decoded frames, including a frame in progress, drain normally.
++   --  @param Item Open session.
++   --  @param Frames Desired number of decoded frames ahead.
++   procedure Set_Lookahead (Item : in out Session; Frames : Positive);
++
+diff --git a/src/videolib-players.adb b/src/videolib-players.adb
+index 70841e1d39e85ae5773d836811d53b7bfc9233d4..5ad39ec231580e1d12595ce18be4e1aed9ef380f 100644
+--- a/src/videolib-players.adb
++++ b/src/videolib-players.adb
+@@ -5 +4,0 @@ with Audiolib.Buffers;
+-with Audiolib.Descriptions;
+@@ -10 +8,0 @@ with Videolib.Seeking;
+-with Videolib.Timestamps;
+@@ -24,0 +23,4 @@ package body Videolib.Players is
++      procedure Finish_Control (Code : Status_Code);
++      entry Acknowledged (Code : out Status_Code);
++      procedure Expire;
++      procedure Check_Output;
+@@ -28 +30 @@ package body Videolib.Players is
+-      procedure Set_Position (Where : Tick; Heard : Boolean);
++      procedure Set_Position (Where : Tick; Heard : Boolean; Audio : Tick := 0; Track : Track_Id := No_Track);
+@@ -30,0 +33,2 @@ package body Videolib.Players is
++      procedure Record_Metrics (Value : Session_Metrics);
++      function Sample return Session_Metrics;
+@@ -32,0 +37,2 @@ package body Videolib.Players is
++      function Get_Audio return Videolib.Timestamps.Timestamp;
++      function Get_Track return Track_Id;
+@@ -35 +41 @@ package body Videolib.Players is
+-      procedure Get_Frame (Frame : out Videolib.Frames.Frame);
++      procedure Get_Frame (Frame : out Videolib.Frames.Frame; Number : out Natural);
+@@ -36,0 +43,3 @@ package body Videolib.Players is
++      Reply : Status_Code := Invalid_State;
++      Ready, Expired : Boolean := False;
++      Last_Report : Ada.Real_Time.Time := Ada.Real_Time.Clock;
+@@ -39,0 +49 @@ package body Videolib.Players is
++      Recent : Session_Metrics;
+@@ -41,0 +52,2 @@ package body Videolib.Players is
++      Audio_Now : Tick := 0;
++      Stream : Track_Id := No_Track;
+@@ -54,0 +67,7 @@ package body Videolib.Players is
++      Gain : Gain_Percent := 100;
++      Speed : Rate_Quarters := 4;
++      Tuning : Sound_Settings;
++      Drop : Boolean := False;
++      Start_At : Tick := 0;
++      Audio, Video : Track_Id := No_Track;
++      Device : Ada.Strings.Unbounded.Unbounded_String;
+@@ -58,0 +78,10 @@ package body Videolib.Players is
++   type Adjustment is record
++      Action : Control_Kind;
++      Position : Tick;
++      Track : Track_Id;
++      Speed : Rate_Quarters;
++      Volume : Gain_Percent;
++      Tuning : Sound_Settings;
++      Device : Unbounded_String;
++   end record;
++
+@@ -60,0 +90 @@ package body Videolib.Players is
++      entry Adjust (Value : Adjustment);
+@@ -64,0 +95,26 @@ package body Videolib.Players is
++      procedure Finish_Control (Code : Status_Code) is
++      begin
++         Reply := Code;
++         Ready := True;
++      end Finish_Control;
++
++      entry Acknowledged (Code : out Status_Code) when Ready is
++      begin
++         Code := Reply;
++         Ready := False;
++      end Acknowledged;
++
++      procedure Expire is
++      begin
++         Expired := True;
++         Pending := Stop_Order;
++      end Expire;
++
++      procedure Check_Output is
++      begin
++         if Current = Playing and then Heard_Now and then not Expired
++           and then Ada.Real_Time.Clock - Last_Report > Ada.Real_Time.Seconds (2)
++         then
++            Expire;
++         end if;
++      end Check_Output;
+@@ -87 +143 @@ package body Videolib.Players is
+-      procedure Set_Position (Where : Tick; Heard : Boolean) is
++      procedure Set_Position (Where : Tick; Heard : Boolean; Audio : Tick := 0; Track : Track_Id := No_Track) is
+@@ -90,0 +147,3 @@ package body Videolib.Players is
++         Last_Report := Ada.Real_Time.Clock;
++         Audio_Now := Audio;
++         Stream := Track;
+@@ -99 +158,8 @@ package body Videolib.Players is
+-      function Get_State return Player_State is (Current);
++      function Get_State return Player_State is (if Expired then Failed else Current);
++
++      procedure Record_Metrics (Value : Session_Metrics) is
++      begin
++         Recent := Value;
++      end Record_Metrics;
++
++      function Sample return Session_Metrics is (Recent);
+@@ -103 +169,5 @@ package body Videolib.Players is
+-      function Get_Heard return Boolean is (Heard_Now);
++      function Get_Heard return Boolean is (Heard_Now and not Expired);
++
++      function Get_Audio return Videolib.Timestamps.Timestamp is ((Get_Heard, Audio_Now));
++
++      function Get_Track return Track_Id is (Stream);
+@@ -107 +177 @@ package body Videolib.Players is
+-      function Get_Failure return Status_Code is (Why_Not);
++      function Get_Failure return Status_Code is (if Expired then Timed_Out else Why_Not);
+@@ -109 +179 @@ package body Videolib.Players is
+-      procedure Get_Frame (Frame : out Videolib.Frames.Frame) is
++      procedure Get_Frame (Frame : out Videolib.Frames.Frame; Number : out Natural) is
+@@ -111,0 +182 @@ package body Videolib.Players is
++         Number := Count;
+@@ -133,0 +205,4 @@ package body Videolib.Players is
++      Sink    : Unbounded_String;
++      Mix     : Sound_Settings;
++      Pace    : Rate_Quarters := 4;
++      Gain    : Gain_Percent := 100;
+@@ -135,0 +211 @@ package body Videolib.Players is
++      Options : Videolib.Playback.Session_Options;
+@@ -138,0 +215,2 @@ package body Videolib.Players is
++      Next_Control : Adjustment;
++      Applied : Status_Code;
+@@ -143 +221 @@ package body Videolib.Players is
+-      Video_Done : Boolean := False;
++      Video_Done, Output_Drained : Boolean := False;
+@@ -147,0 +226 @@ package body Videolib.Players is
++      Run_Clock : Tick := 0;
+@@ -160 +239,3 @@ package body Videolib.Players is
+-        (Tick (Long_Long_Integer (Frames) * 1_000_000_000 / Long_Long_Integer (Sound.Sample_Rate)));
++        (declare
++            Rate : constant Audiolib.Frame_Count := Audiolib.Frame_Count (Sound.Sample_Rate);
++         begin Tick (Frames / Rate) * 1_000_000_000 + Tick (Frames mod Rate) * 1_000_000_000 / Tick (Rate));
+@@ -162,0 +244,6 @@ package body Videolib.Players is
++      --  Interleaved media needs more video slots to feed a fixed device
++      --  buffer at high speed, or while sound runs ahead of the picture.
++      function Lookahead (Speed : Rate_Quarters; Delay_Ms : Integer) return Positive is
++        (Positive'Min (Mine.Bounds.Max_Output_Queue_Frames,
++                       Positive'Max (3, (Speed * 3 + 3) / 4) + (Integer'Max (0, -Delay_Ms) + 15) / 16));
++
+@@ -167,3 +254,29 @@ package body Videolib.Players is
+-      --  Where the sound heard is, while it is heard, or the picture shown when that is later; else the picture.
+-      function Where return Tick is
+-        (if Hearing then Tick'Max (Run_Media + Span (Sound.Heard - Run_Base), Shown_At) else Shown_At);
++      function Audio_Time return Tick is
++        (if Hearing then Run_Media + Span (Sound.Heard - Run_Base) * Tick (Pace) / 4 else 0);
++
++      function Where return Tick is (if Hearing then Tick'Max (Audio_Time, Shown_At) else Shown_At);
++
++      procedure Report_Position is
++         Heard : constant Tick := Audio_Time;
++         Counts : constant Videolib.Playback.Statistics := Videolib.Playback.Counters (Session);
++         Live, Peak : Byte_Count;
++      begin
++         Videolib.Playback.Accounting (Session, Live, Peak);
++         declare
++            Sample : Session_Metrics :=
++              (Live => Live, Peak => Peak, Decoded => Counts.Decoded, Presented => Counts.Presented,
++               Dropped => Counts.Dropped, Buffered => Videolib.Playback.Buffer_Depth (Session), others => <>);
++         begin
++            if Videolib.Playback.Audio_Format_Known (Session) then
++               declare
++                  Format : constant Audiolib.Descriptions.Description := Videolib.Playback.Audio_Format (Session);
++               begin
++                  Sample.Channels := Format.Channels;
++                  Sample.Speakers := Format.Positions;
++               end;
++            end if;
++            Link.Record_Metrics (Sample);
++         end;
++         Link.Set_Position ((if Hearing then Tick'Max (Heard, Shown_At) else Shown_At), Hearing, Heard,
++                            Videolib.Playback.Delivered_Audio (Session));
++      end Report_Position;
+@@ -196,0 +310 @@ package body Videolib.Players is
++         Output_Drained := False;
+@@ -199,4 +313,3 @@ package body Videolib.Players is
+-      --  Move the clock on: by the sound heard while it is heard, else by elapsed time; only while playing. A host
+-      --  may count its own delay as not yet heard once nothing is left to play, so hearing that has stood still
+-      --  for a twentieth of a second hands over to elapsed time. Until the first of a run is heard the pictures wait
+-      --  for it, a second at most: a host may take that long to start, and they would be ahead of the sound for good.
++      --  While samples remain queued, wait for the output clock. A stalled
++      --  device must never let elapsed wall time advance the video alone.
++      --  The final host latency may remain nonzero after audio EOS.
+@@ -212 +325,4 @@ package body Videolib.Players is
+-               Time.Value := Time.Value + Span (Heard - Last_Heard);
++               --  Reconcile against a fixed origin. Adding each delta would
++               --  count a fallback interval again when the device catches up,
++               --  and truncate fractional nanoseconds at every poll.
++               Time.Value := Tick'Max (Time.Value, Run_Clock + Span (Heard - Run_Base));
+@@ -214 +330 @@ package body Videolib.Players is
+-              and then Now - Heard_Moved < (if Heard > Run_Base then Most_Standstill else Most_Start)
++              and then (not Sound_Done or else Now - Heard_Moved < Most_Standstill)
+@@ -232 +348,3 @@ package body Videolib.Players is
+-            Sound.Open (Format.Sample_Rate, Format.Channels, To_String (Mine.Name), Result);
++            Sound.Open (Format.Sample_Rate, Format.Channels, To_String (Mine.Name), Result,
++                        To_String (Sink), Long_Float (Pace) / 4.0, Long_Float (Gain) / 100.0,
++                        Long_Float (Mix.Balance) / 100.0, Mix.Preserve_Pitch);
+@@ -237,0 +356,2 @@ package body Videolib.Players is
++               --  Offset the video clock only once per run. Keep the reported hardware time unbiased.
++               Run_Clock := Time.Value + Tick (Mix.Delay_Ms) * 4_000_000 / Tick (Pace);
+@@ -238,0 +359 @@ package body Videolib.Players is
++               Last_Heard := Run_Base;
+@@ -249 +370,5 @@ package body Videolib.Players is
+-            --  No sound output, or it failed: the video goes on silently.
++            --  Preserve silent startup on systems without output. Losing
++            --  an established stream is a playback error.
++            if not Begins then
++               Change (Failed, Io_Error);
++            end if;
+@@ -254,2 +379,2 @@ package body Videolib.Players is
+-      --  Keep a twentieth of a second of sound queued: well under what the host holds, so writing never waits and
+-      --  an order is obeyed at once.
++      --  Cover the device buffer including reported hardware latency. A
++      --  smaller threshold can prevent refills after a device underrun.
+@@ -263 +388 @@ package body Videolib.Players is
+-                     or else Sound.Written - Sound.Heard < Audiolib.Frame_Count (Sound.Sample_Rate / 20))
++                     or else Sound.Written - Sound.Heard < Audiolib.Frame_Count (Sound.Sample_Rate / 10))
+@@ -268,0 +394,3 @@ package body Videolib.Players is
++                  --  At high rates a burst of writes can hold back several
++                  --  pictures. Return to the clock between audio packets.
++                  exit when Pace > 4 and then Sound.Is_Open and then Sound.Written > Last_Heard;
+@@ -319,0 +448,103 @@ package body Videolib.Players is
++      procedure Execute
++        (Action : Control_Kind; Result : out Status_Code; Position : Tick; Track : Track_Id;
++         Speed : Rate_Quarters; Volume : Gain_Percent; Device_Id : String; Tuning : Sound_Settings)
++      is
++         Found : Videolib.Frames.Frame;
++         Probe : Audiolib.Playback.Output;
++         Opened_Device : Audiolib.Status_Code;
++      begin
++         Result := Invalid_State;
++         if Current = Failed then
++            return;
++         end if;
++         case Action is
++            when Hold =>
++               if Current = Playing then
++                  Videolib.Playback.Pause (Session, Result);
++                  if Result = Ok then
++                     Drop_Queued;
++                     Change (Paused);
++                  end if;
++               end if;
++            when Continue_Playing =>
++               if Current in Paused | Ended then
++                  Videolib.Playback.Seek
++                    (Session, (if Current = Ended then 0 else Shown_At), Videolib.Readers.Nearest_Frame, Found, Result);
++                  if Result = Ok then
++                     Videolib.Playback.Play (Session, Result);
++                     if Result = Ok then
++                        Change (Playing);
++                     end if;
++                  end if;
++               end if;
++            when Seek_Exact =>
++               Videolib.Playback.Seek (Session, Position, Videolib.Readers.Exact_At_Or_After, Found, Result);
++               if Result = Ok and then Current = Ended then
++                  Change (Paused);
++               end if;
++            when Advance =>
++               Videolib.Playback.Step_Forward (Session, Found, Result);
++            when Rewind_Frame =>
++               Videolib.Playback.Step_Backward (Session, Found, Result);
++            when Choose_Video =>
++               Videolib.Playback.Select_Video (Session, Track, Result);
++               if Result = Ok then
++                  Videolib.Playback.Seek (Session, Shown_At, Videolib.Readers.Nearest_Frame, Found, Result);
++               end if;
++            when Choose_Audio =>
++               Videolib.Playback.Select_Audio (Session, Track, Result);
++               if Result = Ok then
++                  Wanted := Track /= No_Track;
++                  Delivered := Wanted;
++                  Drop_Queued;
++                  Sound.Close;
++               end if;
++            when Change_Gain =>
++               Gain := Volume;
++               if Sound.Is_Open then
++                  Sound.Set_Gain (Long_Float (Gain) / 100.0);
++               end if;
++               Result := Ok;
++            when Change_Rate | Choose_Device | Tune_Sound =>
++               if Action = Choose_Device then
++                  if not Videolib.Playback.Audio_Format_Known (Session) then
++                     return;
++                  end if;
++                  declare
++                     F : constant Audiolib.Descriptions.Description := Videolib.Playback.Audio_Format (Session);
++                  begin
++                     Probe.Open (F.Sample_Rate, F.Channels, To_String (Mine.Name), Opened_Device, Device_Id);
++                     if Opened_Device /= Audiolib.Ok then
++                        Result := Io_Error;
++                        return;
++                     end if;
++                     Probe.Close;
++                  end;
++               end if;
++               Videolib.Playback.Seek (Session, Shown_At, Videolib.Readers.Nearest_Frame, Found, Result);
++               if Result = Ok then
++                  if Action = Change_Rate then
++                     Videolib.Playback.Set_Rate (Session, Speed, 4, Result);
++                     if Result = Ok then
++                        Pace := Speed;
++                     end if;
++                  elsif Action = Tune_Sound then
++                     Mix := Tuning;
++                  else
++                     Sink := To_Unbounded_String (Device_Id);
++                  end if;
++                  Videolib.Playback.Set_Lookahead (Session, Lookahead (Pace, Mix.Delay_Ms));
++                  Drop_Queued;
++                  Sound.Close;
++               end if;
++         end case;
++         Read_Events;
++         if Result = Ok and then not Found.Is_Null then
++            Video_Done := False;
++            Drop_Queued;
++            Link.Publish (Found);
++         end if;
++         Last_Time := Ada.Real_Time.Clock;
++         Report_Position;
++      end Execute;
++
+@@ -373,0 +605 @@ package body Videolib.Players is
++                  return;
+@@ -376,0 +609,3 @@ package body Videolib.Players is
++         if Current = Failed then
++            return;
++         end if;
+@@ -378,9 +613,25 @@ package body Videolib.Players is
+-         if Video_Done and then (not Hearing or else Sound_Done) then
+-            if Hearing then
+-               --  The last of the sound, and the device's own delay.
+-               declare
+-                  Ignored : Audiolib.Status_Code;
+-               begin
+-                  Sound.Drain (Ignored);
+-               end;
+-            end if;
++         if Hearing and then not Sound_Done and then Sound.Written > Last_Heard
++           and then Ada.Real_Time.Clock - Heard_Moved > Most_Start
++         then
++            Silence;
++            Change (Failed, Timed_Out);
++            return;
++         end if;
++         --  A partial output buffer may wait for Drain. Release it at the
++         --  audio boundary even if later video frames are still pending.
++         if Hearing and then Sound_Done and then not Output_Drained
++           and then (Video_Done or else Sound.Written - Sound.Heard <= Audiolib.Frame_Count (Sound.Sample_Rate / 40))
++         then
++            declare
++               Drained : Audiolib.Status_Code;
++            begin
++               Sound.Drain (Drained);
++               if Drained /= Audiolib.Ok then
++                  Silence;
++                  Change (Failed, Io_Error);
++                  return;
++               end if;
++               Output_Drained := True;
++            end;
++         end if;
++         if Video_Done and then (not Hearing or else Output_Drained) then
+@@ -393,0 +645 @@ package body Videolib.Players is
++            Sink := Mine.Device;
+@@ -397,0 +650,14 @@ package body Videolib.Players is
++      Options.Filters := Mine.Filters;
++      Options.Video := Mine.Video;
++      if Mine.Drop then
++         Options.Drop := Videolib.Playback.Drop_Late;
++      end if;
++      if Mine.Sound and then Mine.Audio /= No_Track and then Audiolib.Playback.Output_Available then
++         Options.Audio := Mine.Audio;
++      end if;
++      --  Interleaved packets for upcoming frames must reach the sound queue
++      --  before the clock waits for them. Stay within the caller's task cap.
++      if Mine.Sound and then Mine.Bounds.Max_Workers >= Options.Decode_Workers then
++         Options.Mode := Videolib.Playback.Asynchronous;
++         Options.Ahead_Frames := Lookahead (Mine.Speed, Mine.Tuning.Delay_Ms);
++      end if;
+@@ -400 +666 @@ package body Videolib.Players is
+-           (Session, To_String (Mine.Path), Status, Options => (Filters => Mine.Filters, others => <>),
++           (Session, To_String (Mine.Path), Status, Options => Options,
+@@ -404 +670 @@ package body Videolib.Players is
+-                                        Options => (Filters => Mine.Filters, others => <>), Bounds => Mine.Bounds,
++                                        Options => Options, Bounds => Mine.Bounds,
+@@ -408,0 +675,7 @@ package body Videolib.Players is
++      Delivered := Status = Ok and then Options.Audio /= No_Track;
++      Gain := Mine.Gain;
++      Mix := Mine.Tuning;
++      Pace := Mine.Speed;
++      if Status = Ok and then Pace /= 4 then
++         Videolib.Playback.Set_Rate (Session, Pace, 4, Status);
++      end if;
+@@ -411 +684,11 @@ package body Videolib.Players is
+-         Videolib.Playback.Play (Session, Status);
++         if Mine.Start_At > 0 then
++            Videolib.Playback.Seek (Session, Mine.Start_At, Videolib.Readers.Exact_At_Or_After, Frame, Status);
++            if Status = Ok then
++               Link.Publish (Frame);
++               Link.Set_Position (Shown_At, False);
++               Read_Events;
++            end if;
++         end if;
++         if Status = Ok then
++            Videolib.Playback.Play (Session, Status);
++         end if;
+@@ -432 +715 @@ package body Videolib.Players is
+-               Link.Set_Position (Where, Hearing);
++               Report_Position;
+@@ -434 +717,13 @@ package body Videolib.Players is
+-            delay (if Current = Playing then 0.005 else 0.02);
++            select
++               accept Adjust (Value : Adjustment) do
++                  Next_Control := Value;
++               end Adjust;
++               --  Keep host I/O outside the rendezvous so the caller can
++               --  time out even after we have accepted the request.
++               Execute (Next_Control.Action, Applied, Next_Control.Position, Next_Control.Track,
++                        Next_Control.Speed, Next_Control.Volume, To_String (Next_Control.Device),
++                        Next_Control.Tuning);
++               Link.Finish_Control (Applied);
++            or
++               delay (if Current /= Playing then 0.02 else 0.005 * 4 / Integer'Max (4, Pace));
++            end select;
+@@ -436,0 +732 @@ package body Videolib.Players is
++      Drop_Queued;
+@@ -442,0 +739 @@ package body Videolib.Players is
++         Link.Finish_Control (Io_Error);
+@@ -585,0 +883,3 @@ package body Videolib.Players is
++   function Subtitle_Text (Item : Player; Time : Tick; Limit : Positive := 4096) return String is
++     (if Subtitles (Item) = Shown then Item.Words.Painter.Active_Text (Time, Limit) else "");
++
+@@ -591 +891,2 @@ package body Videolib.Players is
+-      Options : Videolib.Subtitles.Drawing.Drawing_Options := Videolib.Subtitles.Drawing.Default_Options)
++      Options : Videolib.Subtitles.Drawing.Drawing_Options := Videolib.Subtitles.Drawing.Default_Options;
++      At_Time : Videolib.Timestamps.Timestamp := (False, 0))
+@@ -606 +907 @@ package body Videolib.Players is
+-      Time := Videolib.Seeking.Frame_Time (Frame);
++      Time := (if At_Time.Known then At_Time else Videolib.Seeking.Frame_Time (Frame));
+@@ -676 +977 @@ package body Videolib.Players is
+-                    Filters => Filters), Status);
++                    Filters => Filters, others => <>), Status);
+@@ -686 +987,9 @@ package body Videolib.Players is
+-      Filters    : Videolib.Filters.Filter_List := Videolib.Filters.Deinterlaced)
++      Filters    : Videolib.Filters.Filter_List := Videolib.Filters.Deinterlaced;
++      Initial_Gain : Gain_Percent := 100;
++      Initial_Position : Tick := 0;
++      Initial_Audio : Track_Id := No_Track;
++      Initial_Device : String := "";
++      Initial_Video : Track_Id := No_Track;
++      Initial_Speed : Rate_Quarters := 4;
++      Tuning : Sound_Settings := (others => <>);
++      Drop_Late_Frames : Boolean := False)
+@@ -688,0 +998,4 @@ package body Videolib.Players is
++      if Initial_Device'Length > 255 or else (for some C of Initial_Device => C < ' ') then
++         Status := Invalid_Argument;
++         return;
++      end if;
+@@ -691 +1004,3 @@ package body Videolib.Players is
+-                    Filters => Filters), Status);
++                    Filters => Filters, Gain => Initial_Gain, Start_At => Initial_Position,
++                    Audio => Initial_Audio, Video => Initial_Video, Speed => Initial_Speed, Tuning => Tuning,
++                    Drop => Drop_Late_Frames, Device => To_Unbounded_String (Initial_Device)), Status);
+@@ -697,0 +1013,33 @@ package body Videolib.Players is
++   procedure Apply
++     (Item : in out Player; Action : Control_Kind; Status : out Status_Code;
++      Position : Tick := 0; Track : Track_Id := No_Track; Speed : Rate_Quarters := 4;
++      Volume : Gain_Percent := 100; Device_Id : String := "";
++      Tuning : Sound_Settings := (others => <>)) is
++      Deadline : constant Ada.Real_Time.Time := Ada.Real_Time.Clock + Ada.Real_Time.Seconds (5);
++   begin
++      if Item.Worker = null or else Item.Link.Get_State = Failed then
++         Status := Invalid_State;
++      elsif Device_Id'Length > 255 or else Position < 0 then
++         Status := Invalid_Argument;
++      else
++         select
++            Item.Worker.Adjust ((Action, Position, Track, Speed, Volume, Tuning, To_Unbounded_String (Device_Id)));
++         or
++            delay until Deadline;
++            Item.Link.Expire;
++            Status := Timed_Out;
++            return;
++         end select;
++         select
++            Item.Link.Acknowledged (Status);
++         or
++            delay until Deadline;
++            Item.Link.Expire;
++            Status := Timed_Out;
++         end select;
++      end if;
++   exception
++      when Tasking_Error =>
++         Status := Invalid_State;
++   end Apply;
++
+@@ -721,0 +1070,3 @@ package body Videolib.Players is
++   function Metrics (Item : Player) return Session_Metrics is
++     (if Item.Link = null then (others => <>) else Item.Link.Sample);
++
+@@ -727,0 +1079,13 @@ package body Videolib.Players is
++   procedure Check_Output (Item : in out Player) is
++   begin
++      if Item.Link /= null then
++         Item.Link.Check_Output;
++      end if;
++   end Check_Output;
++
++   function Audio_Position (Item : Player) return Videolib.Timestamps.Timestamp is
++     (if Item.Link = null then (False, 0) else Item.Link.Get_Audio);
++
++   function Audio_Track (Item : Player) return Track_Id is
++     (if Item.Link = null then No_Track else Item.Link.Get_Track);
++
+@@ -732,0 +1097,10 @@ package body Videolib.Players is
++      declare
++         Number : Natural;
++      begin
++         Current_Frame (Item, Frame, Number);
++      end;
++   end Current_Frame;
++
++   procedure Current_Frame (Item : Player; Frame : out Videolib.Frames.Frame; Number : out Natural) is
++   begin
++      Number := 0;
+@@ -734 +1108 @@ package body Videolib.Players is
+-         Item.Link.Get_Frame (Frame);
++         Item.Link.Get_Frame (Frame, Number);
+diff --git a/src/videolib-players.ads b/src/videolib-players.ads
+index 933ab6ee9612caac3f5abd2f2ae757815085b32e..474606138254699af05b7da787a46e3d1f493dc1 100644
+--- a/src/videolib-players.ads
++++ b/src/videolib-players.ads
+@@ -3,0 +4 @@ with Imagelib;
++with Audiolib.Descriptions;
+@@ -5,0 +7 @@ with Videolib.Frames;
++with Videolib.Timestamps;
+@@ -33 +35 @@ package Videolib.Players is
+-   --  @enum Failed Reading or decoding the video failed; see Failure.
++   --  @enum Failed Reading, decoding, or an active output failed. See Failure for a stall or drain error.
+@@ -38,0 +41,13 @@ package Videolib.Players is
++   subtype Rate_Quarters is Positive range 1 .. 16;
++   --  Output processing at the start of each synchronized run.
++   --  @field Balance Negative favors the left channel, positive the right.
++   --  @field Delay_Ms Positive delays the sound relative to the picture, in media milliseconds.
++   --  @field Preserve_Pitch Use pitch-preserving time stretching.
++   type Sound_Settings is record
++      Balance : Integer range -100 .. 100 := 0;
++      Delay_Ms : Integer range -500 .. 500 := 0;
++      Preserve_Pitch : Boolean := True;
++   end record;
++
++   subtype Gain_Percent is Natural range 0 .. 100;
++
+@@ -63,0 +79,8 @@ package Videolib.Players is
++   --  @param Initial_Gain Output volume applied before the first sample.
++   --  @param Initial_Position Positive values seek before any sample is played.
++   --  @param Initial_Audio Choose this track before decoding, or No_Track for automatic selection.
++   --  @param Initial_Device Native output ID for the first sample, empty for system default.
++   --  @param Initial_Video Choose a validated video track before seeking or decoding.
++   --  @param Initial_Speed Initial rate in quarter units.
++   --  @param Tuning Output processing applied to the first samples.
++   --  @param Drop_Late_Frames Skip overdue frames only if a replacement is already due.
+@@ -71 +94,42 @@ package Videolib.Players is
+-      Filters    : Videolib.Filters.Filter_List := Videolib.Filters.Deinterlaced);
++      Filters    : Videolib.Filters.Filter_List := Videolib.Filters.Deinterlaced;
++      Initial_Gain : Gain_Percent := 100;
++      Initial_Position : Tick := 0;
++      Initial_Audio : Track_Id := No_Track;
++      Initial_Device : String := "";
++      Initial_Video : Track_Id := No_Track;
++      Initial_Speed : Rate_Quarters := 4;
++      Tuning : Sound_Settings := (others => <>);
++      Drop_Late_Frames : Boolean := False);
++
++   --  Controls acknowledged by the playback task.
++   --  @enum Hold Pause playback.
++   --  @enum Continue_Playing Resume from the displayed frame.
++   --  @enum Seek_Exact Present the first frame at or after the requested time.
++   --  @enum Advance Step one frame forward while paused.
++   --  @enum Rewind_Frame Step one frame backward while paused.
++   --  @enum Choose_Video Switch video track.
++   --  @enum Choose_Audio Switch audio track or disable audio.
++   --  @enum Change_Rate Set playback speed in quarter speed increments.
++   --  @enum Change_Gain Set volume as a percentage.
++   --  @enum Choose_Device Switch output after testing the new device.
++   --  @enum Tune_Sound Reopen at the current picture with new output processing.
++   type Control_Kind is
++     (Hold, Continue_Playing, Seek_Exact, Advance, Rewind_Frame, Choose_Video,
++      Choose_Audio, Change_Rate, Change_Gain, Choose_Device, Tune_Sound);
++
++   --  Wait for the worker to apply a control. Call from a controller task.
++   --  @param Item Open player.
++   --  @param Action Control to apply.
++   --  @param Status Result after publication. A five-second timeout covers acceptance and completion.
++   --  On Timed_Out the player fails and requests shutdown. Stop before reuse.
++   --  @param Position Target time in nanoseconds.
++   --  @param Track Selected track identifier.
++   --  @param Speed Rate in quarters.
++   --  @param Volume Gain in percent.
++   --  @param Device_Id Output name, empty for system default.
++   --  @param Tuning New sound parameters for Tune_Sound.
++   procedure Apply
++     (Item : in out Player; Action : Control_Kind; Status : out Status_Code;
++      Position : Tick := 0; Track : Track_Id := No_Track; Speed : Rate_Quarters := 4;
++      Volume : Gain_Percent := 100; Device_Id : String := "";
++      Tuning : Sound_Settings := (others => <>));
+@@ -94,0 +159,22 @@ package Videolib.Players is
++   --  Session counters sampled by the playback task.
++   --  @field Live Bytes charged to the reader and decoder.
++   --  @field Peak Sum of the reader and decoder high water marks in bytes.
++   --  @field Decoded Frames decoded.
++   --  @field Presented Frames presented by playback.
++   --  @field Dropped Frames discarded by playback.
++   --  @field Buffered Video frames awaiting presentation.
++   --  @field Channels Active decoder channel count.
++   --  @field Speakers Positions reported by the audio decoder.
++   type Session_Metrics is record
++      Buffered : Natural := 0;
++      Channels : Audiolib.Channel_Count := 0;
++      Speakers : Audiolib.Descriptions.Position_Array := [others => Audiolib.Descriptions.Unassigned];
++      Live, Peak : Byte_Count := 0;
++      Decoded, Presented, Dropped : Natural_64 := 0;
++   end record;
++
++   --  Read the most recent session sample without accessing the decoder.
++   --  @param Item The player.
++   --  @return The sample, or zeroes before playback.
++   function Metrics (Item : Player) return Session_Metrics;
++
+@@ -104,0 +191,15 @@ package Videolib.Players is
++   --  Detect a worker stuck during active output. An expired session
++   --  reports Failed and Timed_Out and shuts down when host I/O returns.
++   --  @param Item The player, called by the controller outside Apply.
++   procedure Check_Output (Item : in out Player);
++
++   --  Last device clock sample mapped to media time, before clamping to the video position.
++   --  @param Item The player.
++   --  @return Unknown until output is active or after a flush.
++   function Audio_Position (Item : Player) return Videolib.Timestamps.Timestamp;
++
++   --  The audio stream in delivery, or No_Track when disabled or unavailable.
++   --  @param Item The player.
++   --  @return The current audio track identifier.
++   function Audio_Track (Item : Player) return Track_Id;
++
+@@ -114,0 +216,6 @@ package Videolib.Players is
++   --  Fetch the picture and its publication number under the same lock.
++   --  @param Item The player.
++   --  @param Frame The retained picture or a null frame.
++   --  @param Number The serial belonging to Frame, zero if closed.
++   procedure Current_Frame (Item : Player; Frame : out Videolib.Frames.Frame; Number : out Natural);
++
+@@ -156,0 +264,7 @@ package Videolib.Players is
++   --  Read the text of the currently loaded subtitles for an accessibility request.
++   --  @param Item The player, called by one task at a time.
++   --  @param Time Media timestamp after applying the subtitle offset.
++   --  @param Limit Maximum returned bytes.
++   --  @return Active plain UTF-8 text, empty while loading or hidden.
++   function Subtitle_Text (Item : Player; Time : Tick; Limit : Positive := 4096) return String;
++
+@@ -162,0 +277 @@ package Videolib.Players is
++   --  @param At_Time Optional media time for the picture already retained by the caller.
+@@ -168 +283,2 @@ package Videolib.Players is
+-      Options : Videolib.Subtitles.Drawing.Drawing_Options := Videolib.Subtitles.Drawing.Default_Options);
++      Options : Videolib.Subtitles.Drawing.Drawing_Options := Videolib.Subtitles.Drawing.Default_Options;
++      At_Time : Videolib.Timestamps.Timestamp := (False, 0));
+diff --git a/src/videolib-rendering.adb b/src/videolib-rendering.adb
+index 23f13a8a4e4c7272eacf7b51f575bba0b82d4cab..49b09d4c87f73f60b9a10533106aeb3926b8d6b5 100644
+--- a/src/videolib-rendering.adb
++++ b/src/videolib-rendering.adb
+@@ -368,0 +369,23 @@ package body Videolib.Rendering is
++         procedure Run_Bands (Convert_Rows : not null access procedure (First, Last : Natural)) is
++            --  A band of rows as a part of a job.
++            Parts  : constant Positive :=
++              (if Positive_64 (VW) * Positive_64 (VH) < Shared_Pixels then 1
++               else Positive'Min (VH, Positive'Min (Options.Workers, Bounds.Max_Workers)));
++
++            type Bands is limited new Videolib.Internal.Worker_Pools.Job with null record;
++            overriding procedure Run (Item : in out Bands; Part : Natural);
++            overriding procedure Run (Item : in out Bands; Part : Natural) is
++            begin
++               Convert_Rows (Part * VH / Parts, (Part + 1) * VH / Parts - 1);
++            end Run;
++
++            Pool : Videolib.Internal.Worker_Pools.Pool;
++            Work : aliased Bands;
++         begin
++            Videolib.Internal.Worker_Pools.Start
++              (Pool, Natural'Min (Parts - 1, Videolib.Internal.Worker_Pools.Max_Helpers));
++            Videolib.Internal.Worker_Pools.Execute (Pool, Work, Parts);
++            Videolib.Internal.Worker_Pools.Stop (Pool);
++            Check;
++         end Run_Bands;
++
+@@ -375,5 +398,6 @@ package body Videolib.Rendering is
+-            --  Vertically interpolated chroma, its edges repeated on both sides.
+-            Sum     : Kernels.Word_Array (-1 .. CW);
+-            Cb, Cr  : Byte_Array (0 .. Wide - 1);
+-            Rows    : constant Boolean := Has_Rows (Conv);
+-            Weights : Kernels.Doubling;
++            procedure Convert_Rows (First, Last : Natural) is
++               --  Vertically interpolated chroma, its edges repeated on both sides.
++               Sum     : Kernels.Word_Array (-1 .. CW);
++               Cb, Cr  : Byte_Array (0 .. Wide - 1);
++               Rows    : constant Boolean := Has_Rows (Conv);
++               Weights : Kernels.Doubling;
+@@ -381,34 +405,4 @@ package body Videolib.Rendering is
+-            --  The chroma of one plane at every column of luma row V belongs to.
+-            procedure Interpolate (D : Byte_Array; L : Plane_Layout; V : Tap; Result : out Byte_Array) is
+-               A : constant Byte_Offset := D'First + Byte_Offset (Byte_Count (V.I0) * L.Stride);
+-               B : constant Byte_Offset := D'First + Byte_Offset (Byte_Count (V.I1) * L.Stride);
+-            begin
+-               Kernels.Blend (D (A .. A + CW - 1), D (B .. B + CW - 1), Interfaces.Unsigned_16 (V.W0),
+-                              Interfaces.Unsigned_16 (V.W1), Sum (0 .. CW - 1));
+-               if SX = 1 then
+-                  Sum (-1) := Sum (0);
+-                  Sum (CW) := Sum (CW - 1);
+-                  Kernels.Double (Sum, Weights, Result);
+-               else
+-                  Kernels.Settle (Sum (0 .. CW - 1), Result);
+-               end if;
+-            end Interpolate;
+-         begin
+-            --  The weights Tap_For gives the even and the odd columns.
+-            Weights :=
+-              (if Options.Chroma = Nearest_Chroma then (0, 4, 4, 0)
+-               else (case Across is
+-                        when Cosited_First  => (0, 4, 2, 2),
+-                        when Centred        => (1, 3, 3, 1),
+-                        when Cosited_Second => (2, 2, 4, 0)));
+-            for Row in 0 .. VH - 1 loop
+-               Check;
+-               if Status /= Ok then
+-                  return;
+-               end if;
+-               declare
+-                  Y    : constant Natural := Info.Crop_Top + Row;
+-                  V    : constant Tap := Tap_For (Y, SY, Down, L2.Height, Options.Chroma);
+-                  Luma : constant Byte_Offset := D1'First + Byte_Offset (Byte_Count (Y) * L1.Stride) + Left;
+-                  To   : constant Byte_Offset := Target'First + Byte_Offset (Byte_Count (Row) * Target_Stride);
+-                  R, G, B : Byte;
++               --  The chroma of one plane at every column of luma row V belongs to.
++               procedure Interpolate (D : Byte_Array; L : Plane_Layout; V : Tap; Result : out Byte_Array) is
++                  A : constant Byte_Offset := D'First + Byte_Offset (Byte_Count (V.I0) * L.Stride);
++                  B : constant Byte_Offset := D'First + Byte_Offset (Byte_Count (V.I1) * L.Stride);
+@@ -416,5 +410,6 @@ package body Videolib.Rendering is
+-                  Interpolate (D2, L2, V, Cb);
+-                  Interpolate (D3, L3, V, Cr);
+-                  if Rows then
+-                     To_RGBA (Conv, D1 (Luma .. Luma + Byte_Offset (VW) - 1), Cb (Left .. Left + Byte_Offset (VW) - 1),
+-                              Cr (Left .. Left + Byte_Offset (VW) - 1), Target (To .. To + 4 * Byte_Offset (VW) - 1));
++                  Kernels.Blend (D (A .. A + CW - 1), D (B .. B + CW - 1), Interfaces.Unsigned_16 (V.W0),
++                                 Interfaces.Unsigned_16 (V.W1), Sum (0 .. CW - 1));
++                  if SX = 1 then
++                     Sum (-1) := Sum (0);
++                     Sum (CW) := Sum (CW - 1);
++                     Kernels.Double (Sum, Weights, Result);
+@@ -422,5 +417 @@ package body Videolib.Rendering is
+-                     for Column in 0 .. Byte_Offset (VW) - 1 loop
+-                        To_RGB (Conv, Natural (D1 (Luma + Column)), Natural (Cb (Left + Column)),
+-                                Natural (Cr (Left + Column)), R, G, B);
+-                        Target (To + 4 * Column .. To + 4 * Column + 3) := [R, G, B, 255];
+-                     end loop;
++                     Kernels.Settle (Sum (0 .. CW - 1), Result);
+@@ -428,2 +419,37 @@ package body Videolib.Rendering is
+-               end;
+-            end loop;
++               end Interpolate;
++            begin
++               --  The weights Tap_For gives the even and the odd columns.
++               Weights :=
++                 (if Options.Chroma = Nearest_Chroma then (0, 4, 4, 0)
++                  else (case Across is
++                           when Cosited_First  => (0, 4, 2, 2),
++                           when Centred        => (1, 3, 3, 1),
++                           when Cosited_Second => (2, 2, 4, 0)));
++               for Row in First .. Last loop
++                  exit when Videolib.Limits.Is_Cancelled (Options.Token);
++                  declare
++                     Y    : constant Natural := Info.Crop_Top + Row;
++                     V    : constant Tap := Tap_For (Y, SY, Down, L2.Height, Options.Chroma);
++                     Luma : constant Byte_Offset := D1'First + Byte_Offset (Byte_Count (Y) * L1.Stride) + Left;
++                     To   : constant Byte_Offset := Target'First + Byte_Offset (Byte_Count (Row) * Target_Stride);
++                     R, G, B : Byte;
++                  begin
++                     Interpolate (D2, L2, V, Cb);
++                     Interpolate (D3, L3, V, Cr);
++                     if Rows then
++                        To_RGBA (Conv, D1 (Luma .. Luma + Byte_Offset (VW) - 1),
++                                 Cb (Left .. Left + Byte_Offset (VW) - 1),
++                                 Cr (Left .. Left + Byte_Offset (VW) - 1),
++                                 Target (To .. To + 4 * Byte_Offset (VW) - 1));
++                     else
++                        for Column in 0 .. Byte_Offset (VW) - 1 loop
++                           To_RGB (Conv, Natural (D1 (Luma + Column)), Natural (Cb (Left + Column)),
++                                   Natural (Cr (Left + Column)), R, G, B);
++                           Target (To + 4 * Column .. To + 4 * Column + 3) := [R, G, B, 255];
++                        end loop;
++                     end if;
++                  end;
++               end loop;
++            end Convert_Rows;
++         begin
++            Run_Bands (Convert_Rows'Access);
+@@ -521,14 +546,0 @@ package body Videolib.Rendering is
+-            --  A band of rows as a part of a job.
+-            Parts  : constant Positive :=
+-              (if Positive_64 (VW) * Positive_64 (VH) < Shared_Pixels then 1
+-               else Positive'Min (VH, Positive'Min (Options.Workers, Bounds.Max_Workers)));
+-
+-            type Bands is limited new Videolib.Internal.Worker_Pools.Job with null record;
+-            overriding procedure Run (Item : in out Bands; Part : Natural);
+-            overriding procedure Run (Item : in out Bands; Part : Natural) is
+-            begin
+-               Convert_Rows (Part * VH / Parts, (Part + 1) * VH / Parts - 1);
+-            end Run;
+-
+-            Pool : Videolib.Internal.Worker_Pools.Pool;
+-            Work : aliased Bands;
+@@ -536,5 +548 @@ package body Videolib.Rendering is
+-            Videolib.Internal.Worker_Pools.Start
+-              (Pool, Natural'Min (Parts - 1, Videolib.Internal.Worker_Pools.Max_Helpers));
+-            Videolib.Internal.Worker_Pools.Execute (Pool, Work, Parts);
+-            Videolib.Internal.Worker_Pools.Stop (Pool);
+-            Check;
++            Run_Bands (Convert_Rows'Access);
+diff --git a/src/videolib-rendering.ads b/src/videolib-rendering.ads
+index 6801258be1c965fd21ee5686c29eb867a8a73b85..9c92596c15a54520e0b0e0fb0393d2fe321b9adc 100644
+--- a/src/videolib-rendering.ads
++++ b/src/videolib-rendering.ads
+@@ -84 +84 @@ package Videolib.Rendering is
+-   --  Max_Workers. Only large pictures of deep samples or with tone mapping are shared out; the result is the same
++   --  Max_Workers. Large planar colour conversions share disjoint rows; the result is the same
+diff --git a/src/videolib-sources.adb b/src/videolib-sources.adb
+index c0fd165f914d8654676cd672ec8108f80bf9794d..d4b14217b2fafac1197af1bc199dbdc22875e1a1 100644
+--- a/src/videolib-sources.adb
++++ b/src/videolib-sources.adb
+@@ -1,0 +2,4 @@ with Ada.IO_Exceptions;
++with Ada.Streams.Stream_IO.C_Streams;
++with GNAT.OS_Lib;
++with Hostkit.Regular_Files;
++with Interfaces.C_Streams;
+@@ -61,0 +66,35 @@ package body Videolib.Sources is
++   --  Transfer the checked descriptor to Stream_IO for all subsequent
++   --  positioning, reads and finalization. Never reopen the pathname.
++   procedure Open_Regular (File : in out File_Type; Path : String) is
++      package OS renames GNAT.OS_Lib;
++      package C renames Interfaces.C_Streams;
++      use type OS.File_Descriptor, C.FILEs;
++      Mode : aliased constant String := "rb" & ASCII.NUL;
++      Supported : Boolean;
++      FD : constant OS.File_Descriptor := Hostkit.Regular_Files.Open_Read (Path, False, Supported);
++      Stream : C.FILEs;
++   begin
++      if FD = OS.Invalid_FD then
++         raise Ada.IO_Exceptions.Use_Error;
++      elsif not Supported then
++         OS.Close (FD);
++         raise Ada.IO_Exceptions.Use_Error;
++      end if;
++      Stream := C.fdopen (C.int (FD), Mode'Address);
++      if Stream = C.NULL_Stream then
++         OS.Close (FD);
++         raise Ada.IO_Exceptions.Use_Error;
++      end if;
++      begin
++         C_Streams.Open (File, In_File, Stream, Form => "shared=no");
++      exception
++         when others =>
++            declare
++               Ignored : constant C.int := C.fclose (Stream);
++               pragma Unreferenced (Ignored);
++            begin
++               raise;
++            end;
++      end;
++   end Open_Regular;
++
+@@ -75 +114,5 @@ package body Videolib.Sources is
+-         Open (Item.File, In_File, Path, Form => "shared=no,encoding=utf8");
++         if Bounds.Regular_Only then
++            Open_Regular (Item.File, Path);
++         else
++            Open (Item.File, In_File, Path, Form => "shared=no,encoding=utf8");
++         end if;
+diff --git a/src/videolib-subtitles-drawing-draw_script.adb b/src/videolib-subtitles-drawing-draw_script.adb
+index 1b2db3b8bb38838cdc16a8152060caafa7e466c4..1475d046ec06e823d7313e8931f354d97f042bfc 100644
+--- a/src/videolib-subtitles-drawing-draw_script.adb
++++ b/src/videolib-subtitles-drawing-draw_script.adb
+@@ -635,0 +636,23 @@ is
++   function Styled (Index : Positive; When_Shown : Tick) return Shown_Event is
++      Pref : Text_Preferences renames Options.Text;
++   begin
++      return Shown : Shown_Event := Resolve (Item.Script, Index, When_Shown) do
++         if Length (Pref.Family) > 0 or Pref.Recolour or Pref.Box then
++            for Part of Shown.Pieces loop
++               if Part.Kind = Words then
++                  if Length (Pref.Family) > 0 then
++                     Part.Style.Font := Pref.Family;
++                  end if;
++                  if Pref.Recolour then
++                     Part.Style.Primary := Pref.Foreground;
++                  end if;
++                  if Pref.Box then
++                     Part.Style.Box := True;
++                     Part.Style.Outline := Pref.Background;
++                  end if;
++               end if;
++            end loop;
++         end if;
++      end return;
++   end Styled;
++
+@@ -693 +716 @@ is
+-            Shown : constant Shown_Event := Resolve (Item.Script, Next, Start (Item.Script, Next));
++            Shown : constant Shown_Event := Styled (Next, Start (Item.Script, Next));
+@@ -1287 +1310 @@ is
+-      Shown     : constant Shown_Event := Resolve (Item.Script, Index, Time);
++      Shown     : constant Shown_Event := Styled (Index, Time);
+@@ -1335 +1358,3 @@ begin
+-   if Item.Wide /= Picture.Width or else Item.High /= Picture.Height or else Item.Scale /= Text_Scale then
++   if Item.Wide /= Picture.Width or else Item.High /= Picture.Height or else Item.Scale /= Text_Scale
++     or else Item.Ready_Way.Text /= Options.Text or else Item.Ready_Way.Default_Font /= Options.Default_Font
++   then
+diff --git a/src/videolib-subtitles-drawing.adb b/src/videolib-subtitles-drawing.adb
+index f858478d4188fd58fe5eb02728712313fae10579..770b3d58a9b5b44babd0b3c8ec7fc71bd1b4067f 100644
+--- a/src/videolib-subtitles-drawing.adb
++++ b/src/videolib-subtitles-drawing.adb
+@@ -1,0 +2 @@ with Ada.Unchecked_Deallocation;
++with Ada.Strings.Unbounded;
+@@ -8,0 +10,30 @@ package body Videolib.Subtitles.Drawing is
++   function Active_Text (Item : Painter; Time : Tick; Limit : Positive) return String is
++      use Ada.Strings.Unbounded;
++      Result : Unbounded_String;
++   begin
++      if Item.Kind = Script_Source then
++         for Index of Scripts.Active (Item.Script, Time) loop
++            exit when Length (Result) >= Limit;
++            declare
++               Line : constant String := Scripts.Plain_Text (Item.Script, Index);
++               Last : Integer;
++            begin
++               if Line'Length > 0 then
++                  if Length (Result) > 0 then
++                     Append (Result, ASCII.LF);
++                  end if;
++                  Last := Line'First - 1 + Natural'Min (Line'Length, Limit - Length (Result));
++                  while Last < Line'Last and then Last >= Line'First
++                    and then Character'Pos (Line (Last + 1)) in 128 .. 191
++                  loop
++                     Last := Last - 1;
++                  end loop;
++                  Append (Result, Line (Line'First .. Last));
++                  exit when Last < Line'Last;
++               end if;
++            end;
++         end loop;
++      end if;
++      return To_String (Result);
++   end Active_Text;
++
+@@ -204,0 +236 @@ package body Videolib.Subtitles.Drawing is
++         and then Item.Ready_Way.Text = Options.Text
+diff --git a/src/videolib-subtitles-drawing.ads b/src/videolib-subtitles-drawing.ads
+index b51ef5642354ff7aea1d60eb742bf43442d9642c..91a79f0d30fa70f351bef369c87fdc518a0b7487 100644
+--- a/src/videolib-subtitles-drawing.ads
++++ b/src/videolib-subtitles-drawing.ads
+@@ -33,0 +34,7 @@ package Videolib.Subtitles.Drawing is
++   --  Read the active text cues without drawing or interpreting markup.
++   --  @param Item Loaded subtitle source.
++   --  @param Time Media timestamp in nanoseconds.
++   --  @param Limit Maximum result length in bytes.
++   --  @return UTF-8 text in script order separated by LF, empty for bitmap subtitles.
++   function Active_Text (Item : Painter; Time : Tick; Limit : Positive) return String;
++
+@@ -110,0 +118,14 @@ package Videolib.Subtitles.Drawing is
++   --  Optional viewer preferences for text. Shapes and bitmap captions keep their original colours.
++   --  @field Family Font family to use in place of the source font. Empty keeps the source.
++   --  @field Recolour Whether to replace the primary text colour.
++   --  @field Foreground Text colour and opacity.
++   --  @field Box Whether to place a background behind text.
++   --  @field Background Box colour and opacity.
++   type Text_Preferences is record
++      Family : Ada.Strings.Unbounded.Unbounded_String;
++      Recolour : Boolean := False;
++      Foreground : Videolib.Subtitles.Scripts.Colour := (255, 255, 255, 255);
++      Box : Boolean := False;
++      Background : Videolib.Subtitles.Scripts.Colour := (0, 0, 0, 192);
++   end record;
++
+@@ -111,0 +133 @@ package Videolib.Subtitles.Drawing is
++   --  @field Text Viewer overrides for text captions.
+@@ -118,0 +141 @@ package Videolib.Subtitles.Drawing is
++      Text : Text_Preferences;
+diff --git a/src/videolib-thumbnails.adb b/src/videolib-thumbnails.adb
+index 8a4ec03fc60b7732683f452b5ea5585d0d1ab238..46e63bbf4493b54530bc195c044a42929739e186 100644
+--- a/src/videolib-thumbnails.adb
++++ b/src/videolib-thumbnails.adb
+@@ -224 +224 @@ package body Videolib.Thumbnails is
+-         Videolib.Readers.Open_Memory (Reader, Data, Videolib.Readers.Default_Options, Bounds, Status);
++         Videolib.Readers.Open_Memory (Reader, Data, (Token => Token, others => <>), Bounds, Status);
+@@ -238 +238,2 @@ package body Videolib.Thumbnails is
+-      Token   : Videolib.Limits.Cancellation_Token := Videolib.Limits.No_Token)
++      Token   : Videolib.Limits.Cancellation_Token := Videolib.Limits.No_Token;
++      Video   : Track_Id := No_Track)
+@@ -240,0 +242 @@ package body Videolib.Thumbnails is
++         Options : Videolib.Readers.Reader_Options := (Token => Token, others => <>);
+@@ -242 +244,4 @@ package body Videolib.Thumbnails is
+-         Videolib.Readers.Open_File (Reader, Path, Videolib.Readers.Default_Options, Bounds, Status);
++         if Video /= No_Track then
++            Options.Tracks.Append (Video);
++         end if;
++         Videolib.Readers.Open_File (Reader, Path, Options, Bounds, Status);
+diff --git a/src/videolib-thumbnails.ads b/src/videolib-thumbnails.ads
+index 5bee71e07a4e04f9a00eb73975d2458124811c04..3bbcc491bcea4e4b4558c61cb488a23ff7b6e3df 100644
+--- a/src/videolib-thumbnails.ads
++++ b/src/videolib-thumbnails.ads
+@@ -130,0 +131 @@ package Videolib.Thumbnails is
++   --  @param Video Explicit video track to decode, or No_Track for the reader default.
+@@ -138 +139,2 @@ package Videolib.Thumbnails is
+-      Token   : Videolib.Limits.Cancellation_Token := Videolib.Limits.No_Token);
++      Token   : Videolib.Limits.Cancellation_Token := Videolib.Limits.No_Token;
++      Video   : Track_Id := No_Track);
+diff --git a/src/videolib-tracks.adb b/src/videolib-tracks.adb
+index 91f4d67b7923a701a55f683b868ae4a91334e94c..b5d9499697b4cd76adac2f157642b8d7f719cc31 100644
+--- a/src/videolib-tracks.adb
++++ b/src/videolib-tracks.adb
+@@ -7,0 +8,27 @@ package body Videolib.Tracks is
++   function Profile (Track : Track_Info) return String is
++      Config renames Track.Codec_Private;
++      Size : constant Natural := Natural (Config.Length);
++      function B (Index : Natural) return Natural is (Natural (Config.Element (Index)));
++      function AVC_Name (Id : Natural) return String is
++        (case Id is
++            when 66 => "Baseline", when 77 => "Main", when 88 => "Extended",
++            when 100 => "High", when 110 => "High 10", when 122 => "High 4:2:2",
++            when 244 => "High 4:4:4 Predictive", when others => "profile_idc" & Id'Image);
++   begin
++      if Track.Codec = AVC and then Size >= 7 and then B (0) = 1 and then B (4) >= 252 then
++         return AVC_Name (B (1)) & " level_idc" & B (3)'Image;
++      elsif Track.Codec = HEVC and then Size >= 23 and then B (0) = 1 then
++         return "profile_idc" & Natural'Image (B (1) mod 32) & " level_idc" & B (12)'Image;
++      elsif Track.Codec in VP8 | VP9 and then Size >= 12 and then B (0) = 1 then
++         return "P" & B (4)'Image & " L" & B (5)'Image;
++      elsif Track.Codec = AV1 and then Size >= 4 and then B (0) = 129 then
++         return "seq_profile" & Natural'Image (B (1) / 32) & " level_idx" & Natural'Image (B (1) mod 32);
++      elsif Track.Codec = AAC and then Size >= 2 then
++         --  A direct AudioSpecificConfig. An MP4 esds full box starts with zero.
++         return (case B (0) / 8 is
++                    when 1 => "AAC Main", when 2 => "AAC LC", when 3 => "AAC SSR",
++                    when 4 => "AAC LTP", when 5 => "HE-AAC", when 29 => "HE-AAC v2", when others => "");
++      end if;
++      return "";
++   end Profile;
++
+diff --git a/src/videolib-tracks.ads b/src/videolib-tracks.ads
+index 7bdcbea2164b76e1f93f382988772e19b3971ff5..03d400a671a5866f524f1186e24f4a57055664fd 100644
+--- a/src/videolib-tracks.ads
++++ b/src/videolib-tracks.ads
+@@ -185,0 +186,5 @@ package Videolib.Tracks is
++   --  Read the profile signalled in a recognised configuration record.
++   --  @param Track Inspected stream with codec configuration.
++   --  @return Profile designation and coded level where available, or an empty string.
++   function Profile (Track : Track_Info) return String;
++
+diff --git a/videolib.gpr b/videolib.gpr
+index 4902cd19fd7fa29fcc5adc63003201222b7ffcb0..b3a4fc58d5c9ae4f3280147f50fbe4b9bdc1e366 100644
+--- a/videolib.gpr
++++ b/videolib.gpr
+@@ -1,0 +2 @@ with "audiolib";
++with "hostkit";

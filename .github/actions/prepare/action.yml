@@ -1,0 +1,74 @@
+name: Prepare Movies build
+description: Provision a disposable GitHub runner with pinned Ada dependencies and generated fixtures.
+runs:
+  using: composite
+  steps:
+    - name: Materialize pinned dependencies in the runner workspace
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        set -euo pipefail
+        while read -r repo revision; do
+          [[ "$repo" =~ ^[a-z0-9_]+$ && "$revision" =~ ^[0-9a-f]{40}$ ]]
+          git init -q "$repo"
+          git -C "$repo" config core.autocrlf false
+          git -C "$repo" remote add origin "https://github.com/bracke/$repo.git"
+          git -C "$repo" fetch --quiet --depth=1 origin "$revision"
+          git -C "$repo" checkout --quiet --detach "$revision"
+          if [[ -f "movies/ci/$repo.patch" ]]; then
+            git -C "$repo" apply --index --unidiff-zero --whitespace=error "../movies/ci/$repo.patch"
+          fi
+        done < movies/ci/siblings.lock
+    - name: Install Linux graphics, audio and packaging tools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libvulkan-dev libglfw3-dev mesa-vulkan-drivers \
+          libxcursor-dev libxxf86vm-dev libxrandr-dev libxinerama-dev libxi-dev libgl-dev libssl-dev \
+          fonts-dejavu-core pulseaudio pulseaudio-utils xvfb xauth strace patchelf squashfs-tools dpkg-dev
+    - name: Install macOS graphics libraries
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        export HOMEBREW_NO_AUTO_UPDATE=1
+        brew install vulkan-headers vulkan-loader molten-vk glfw openssl@3
+        echo "LIBRARY_PATH=$(brew --prefix)/lib:$(brew --prefix openssl@3)/lib" >> "$GITHUB_ENV"
+        echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+    - name: Install Windows graphics libraries and locate Inno Setup
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        /c/msys64/usr/bin/pacman-key --init
+        /c/msys64/usr/bin/pacman-key --populate msys2
+        /c/msys64/usr/bin/pacman -Sy --noconfirm --needed --disable-download-timeout \
+          mingw-w64-x86_64-vulkan-loader mingw-w64-ucrt-x86_64-glfw mingw-w64-x86_64-openssl
+        echo 'CPATH=C:/msys64/mingw64/include' >> "$GITHUB_ENV"
+        echo 'LIBRARY_PATH=C:/msys64/mingw64/lib;C:/msys64/ucrt64/lib' >> "$GITHUB_ENV"
+        echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
+        echo 'C:\msys64\mingw64\bin' >> "$GITHUB_PATH"
+        echo 'C:\Program Files (x86)\Inno Setup 6' >> "$GITHUB_PATH"
+    - uses: alire-project/setup-alire@fc4c8ce471aa30b3af0d39ce15add1ee9eaf28f2
+      with:
+        toolchain: gnat_native=15.2.1 gprbuild
+    - name: Configure Alire
+      shell: bash
+      run: alr settings --global --set solver.timeout 600
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: i18n/share/i18n
+        key: movies-i18n-${{ runner.os }}-${{ hashFiles('movies/ci/siblings.lock') }}
+    - name: Generate the synthetic video fixtures from Ada
+      shell: bash
+      working-directory: ${{ github.workspace }}/videolib/tools
+      run: |
+        alr -n update
+        alr -n exec -- gprbuild -p -P videolib_tools.gpr generate_fixtures.adb
+        ./bin/generate_fixtures
+    - name: Resolve Movies dependencies
+      shell: bash
+      working-directory: ${{ github.workspace }}/movies
+      run: |
+        alr -n update
+        alr -n --chdir=tests update
+        alr -n --chdir=tools update

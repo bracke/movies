@@ -31,6 +31,10 @@ Other resolved packages include df_vulkan 0.1.0, openglada and openglada_glfw 0.
 
 Books, Files and Guikit use MIT OR Apache-2.0 WITH LLVM-exception. Videolib, Audiolib, Hostkit and project_tools declare MIT. Movies uses the proposed sibling license. A complete distribution notice review, immutable release pins and clean host builds remain open.
 
+## Hosted CI
+
+The exact public revisions for GitHub Actions are in `ci/siblings.lock`. CI uses the published Cryptolib revision b37c4c1426e9c5726b75984ff495727e96bab895 because the local revision listed above was unavailable upstream. The preparation action applies the approved Movies-specific source differences in `ci/*.patch` to disposable copies of the three libraries below. Each patch is tied to its exact base revision. Remove each patch when the corresponding API is available at a pinned upstream commit.
+
 ## Approved working tree changes
 
 The table gives base commits. The following three local working trees are required in addition to those commits. The owner approved edits to these checkouts during implementation. Preserve their diffs together when moving or testing this build.

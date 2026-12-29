@@ -1,0 +1,203 @@
+diff --git a/src/audiolib-internal-stretch.adb b/src/audiolib-internal-stretch.adb
+index 6715a93c03189bf2cfcf91b96bfb1e14a9ca638c..0e9b9861dbc5854f7bd8d2467be6e4a440fd71bc 100644
+--- a/src/audiolib-internal-stretch.adb
++++ b/src/audiolib-internal-stretch.adb
+@@ -22 +22,2 @@ package body Audiolib.Internal.Stretch is
+-   procedure Configure (Item : in out Stretcher; Rate : Positive; Channels : Channel_Count; Speed : Speed_Range) is
++   procedure Configure (Item : in out Stretcher; Rate : Positive; Channels : Channel_Count;
++                        Speed : Speed_Range; Preserve_Pitch : Boolean := True) is
+@@ -27,0 +29 @@ package body Audiolib.Internal.Stretch is
++      Item.Preserve := Preserve_Pitch;
+@@ -132,0 +135,25 @@ package body Audiolib.Internal.Stretch is
++   --  Linear interpolation across buffer boundaries for the variable-pitch mode.
++   procedure Resample (Item : in out Stretcher; Final : Boolean) is
++      Count : constant Natural := Natural (Item.Input (1).Length);
++      Drop : Natural;
++   begin
++      while Item.Place < Long_Float (Count - Boolean'Pos (not Final)) loop
++         declare
++            I : constant Natural := Natural (Long_Float'Floor (Item.Place));
++            J : constant Natural := Natural'Min (I + 1, Count - 1);
++            Fraction : constant Long_Float := Item.Place - Long_Float (I);
++         begin
++            for C in 1 .. Item.Count loop
++               Item.Ready (C).Append
++                 ((1.0 - Fraction) * Item.Input (C) (I) + Fraction * Item.Input (C) (J));
++            end loop;
++            Item.Place := Item.Place + Item.Ratio;
++         end;
++      end loop;
++      Drop := Natural'Min (Count, Natural (Long_Float'Floor (Item.Place)));
++      for C in 1 .. Item.Count loop
++         Item.Input (C).Delete_First (Ada.Containers.Count_Type (Drop));
++      end loop;
++      Item.Place := Item.Place - Long_Float (Drop);
++   end Resample;
++
+@@ -145 +172,5 @@ package body Audiolib.Internal.Stretch is
+-         Process (Item);
++         if Item.Preserve then
++            Process (Item);
++         else
++            Resample (Item, False);
++         end if;
+@@ -151 +182,3 @@ package body Audiolib.Internal.Stretch is
+-      if not Item.Ended and then Item.Ratio /= 1.0 and then Item.Started then
++      if not Item.Ended and then not Item.Preserve and then Item.Ratio /= 1.0 then
++         Resample (Item, True);
++      elsif not Item.Ended and then Item.Ratio /= 1.0 and then Item.Started then
+diff --git a/src/audiolib-internal-stretch.ads b/src/audiolib-internal-stretch.ads
+index 4fa77b25a05db3da3c9d1ee6b7b5869785864658..f835c357b9fa97f38726f4ee9f7f4872d2de7cdd 100644
+--- a/src/audiolib-internal-stretch.ads
++++ b/src/audiolib-internal-stretch.ads
+@@ -12 +12 @@ package Audiolib.Internal.Stretch is
+-   subtype Speed_Range is Long_Float range 0.5 .. 2.0;
++   subtype Speed_Range is Long_Float range 0.25 .. 4.0;
+@@ -17 +17,2 @@ package Audiolib.Internal.Stretch is
+-   procedure Configure (Item : in out Stretcher; Rate : Positive; Channels : Channel_Count; Speed : Speed_Range);
++   procedure Configure (Item : in out Stretcher; Rate : Positive; Channels : Channel_Count;
++                        Speed : Speed_Range; Preserve_Pitch : Boolean := True);
+@@ -45,0 +47 @@ private
++      Preserve : Boolean := True;
+diff --git a/src/audiolib-playback.adb b/src/audiolib-playback.adb
+index 6446e12734243f41781feecf2b8031e551e3d0b5..56f478271035bfa502383990915987f9b21bd662 100644
+--- a/src/audiolib-playback.adb
++++ b/src/audiolib-playback.adb
+@@ -3 +2,0 @@ with Audiolib.Descriptions;
+-with Audiolib.Internal.Stretch;
+@@ -23 +22,6 @@ package body Audiolib.Playback is
+-      Status      : out Status_Code)
++      Status      : out Status_Code;
++      Device_Id   : String := "";
++      Speed       : Speed_Range := 1.0;
++      Volume      : Gain_Range := 1.0;
++      Balance     : Long_Float := 0.0;
++      Preserve_Pitch : Boolean := True)
+@@ -28,0 +33,4 @@ package body Audiolib.Playback is
++      if Balance not in -1.0 .. 1.0 then
++         Status := Invalid_Argument;
++         return;
++      end if;
+@@ -34 +42 @@ package body Audiolib.Playback is
+-      Hostkit.Audio_Output.Open (Item.Device, Sample_Rate, Channels, Name, Result, Item.Why);
++      Hostkit.Audio_Output.Open (Item.Device, Sample_Rate, Channels, Name, Result, Item.Why, Device_Id);
+@@ -36,0 +45,3 @@ package body Audiolib.Playback is
++            Item.Stretch.Configure (Sample_Rate, Channels, Speed, Preserve_Pitch);
++            Item.Pan := Balance;
++            Item.Gain := Volume;
+@@ -68 +79,6 @@ package body Audiolib.Playback is
+-   procedure Write (Item : in out Output; Samples : Buffers.Buffer; Status : out Status_Code) is
++   procedure Set_Gain (Item : in out Output; Volume : Gain_Range) is
++   begin
++      Item.Gain := Volume;
++   end Set_Gain;
++
++   procedure Write_Raw (Item : in out Output; Samples : Buffers.Buffer; Status : out Status_Code) is
+@@ -82,0 +99,45 @@ package body Audiolib.Playback is
++   end Write_Raw;
++
++   procedure Apply_Gain (Shaped : in out Buffers.Buffer; Gain : Gain_Range; Pan : Long_Float := 0.0) is
++      Plane : Buffers.Float_Samples (0 .. Shaped.Frames - 1);
++   begin
++      for C in 1 .. Shaped.Channels loop
++         for K in Plane'Range loop
++            Plane (K) := Buffers.Float_Sample (Shaped, C, K) * Gain *
++              (if Shaped.Channels < 2 then 1.0
++               elsif C = 1 and Pan > 0.0 then 1.0 - Pan
++               elsif C = 2 and Pan < 0.0 then 1.0 + Pan else 1.0);
++         end loop;
++         Shaped.Put (C, 0, Plane);
++      end loop;
++   end Apply_Gain;
++
++   procedure Deliver (Item : in out Output; Status : out Status_Code) is
++      Block : Buffers.Buffer;
++   begin
++      Status := Ok;
++      loop
++         Item.Stretch.Pull (Block, 4_096);
++         exit when Block.Frames = 0;
++         if Item.Gain /= 1.0 or Item.Pan /= 0.0 then
++            Apply_Gain (Block, Item.Gain, Item.Pan);
++         end if;
++         Write_Raw (Item, Block, Status);
++         exit when Status /= Ok;
++      end loop;
++   end Deliver;
++
++   procedure Write (Item : in out Output; Samples : Buffers.Buffer; Status : out Status_Code) is
++   begin
++      if not Item.Is_Open then
++         Status := Invalid_State;
++      elsif Samples.Channels /= Item.Channels then
++         Status := Invalid_Argument;
++      elsif Item.Stretch.Speed = 1.0 and then Item.Gain = 1.0 and then Item.Pan = 0.0 then
++         Write_Raw (Item, Samples, Status);
++      elsif Samples.Frames > 262_144 then
++         Status := Over_Limit;
++      else
++         Item.Stretch.Push (Samples);
++         Deliver (Item, Status);
++      end if;
+@@ -90,0 +152 @@ package body Audiolib.Playback is
++      Item.Stretch.Reset;
+@@ -100,0 +163,8 @@ package body Audiolib.Playback is
++      if Item.Stretch.Speed /= 1.0 then
++         Item.Stretch.Finish;
++         Deliver (Item, Status);
++         Item.Stretch.Reset;
++         if Status /= Ok then
++            return;
++         end if;
++      end if;
+@@ -266,10 +336 @@ package body Audiolib.Playback is
+-               declare
+-                  Plane : Buffers.Float_Samples (0 .. Shaped.Frames - 1);
+-               begin
+-                  for C in 1 .. Shaped.Channels loop
+-                     for K in Plane'Range loop
+-                        Plane (K) := Buffers.Float_Sample (Shaped, C, K) * Gain;
+-                     end loop;
+-                     Shaped.Put (C, 0, Plane);
+-                  end loop;
+-               end;
++               Apply_Gain (Shaped, Gain);
+diff --git a/src/audiolib-playback.ads b/src/audiolib-playback.ads
+index ee19508aeb24ad9c7db06477bee9c2e63153589f..f9cd748cd29505d7181c9d9d14cf05336d04b97b 100644
+--- a/src/audiolib-playback.ads
++++ b/src/audiolib-playback.ads
+@@ -5,0 +6 @@ private with Hostkit.Audio_Output;
++private with Audiolib.Internal.Stretch;
+@@ -32 +33,10 @@ package Audiolib.Playback is
+-   --  Open the default sound output.
++   --  Supported time stretching and linear gain for decoded samples.
++   subtype Speed_Range is Long_Float range 0.25 .. 4.0;
++   subtype Gain_Range is Long_Float range 0.0 .. 1.0;
++
++   --  Open a sound output. Write_16 always accepts already processed device samples.
++   --  @param Device_Id Native sink name, empty for system default.
++   --  @param Balance Attenuate left towards +1 or right towards -1. Mono is unchanged.
++   --  @param Preserve_Pitch Use waveform overlap instead of variable-pitch interpolation.
++   --  @param Speed Playback speed for Write. Heard always counts output frames.
++   --  @param Volume Linear gain applied after stretching, zero for mute.
+@@ -44 +54,11 @@ package Audiolib.Playback is
+-      Status      : out Status_Code);
++      Status      : out Status_Code;
++      Device_Id   : String := "";
++      Speed       : Speed_Range := 1.0;
++      Volume      : Gain_Range := 1.0;
++      Balance     : Long_Float := 0.0;
++      Preserve_Pitch : Boolean := True);
++
++   --  Adjust the gain of subsequent decoded buffers without resetting the device clock.
++   --  @param Item The output.
++   --  @param Volume Linear gain from zero to one.
++   procedure Set_Gain (Item : in out Output; Volume : Gain_Range);
+@@ -150,3 +169,0 @@ package Audiolib.Playback is
+-   --  The speeds Set_Speed takes: half to twice the stream's own.
+-   subtype Speed_Range is Long_Float range 0.5 .. 2.0;
+-
+@@ -203,0 +221,3 @@ private
++      Stretch  : Internal.Stretch.Stretcher;
++      Pan      : Long_Float := 0.0;
++      Gain     : Gain_Range := 1.0;

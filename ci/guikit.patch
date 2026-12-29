@@ -1,0 +1,402 @@
+diff --git a/src/guikit-accessibility.adb b/src/guikit-accessibility.adb
+index d5bc5f923e026ea4407d54a76d8e6ce829879cc5..0f05098ef50b4e2d3eeb62c761de533f64658d46 100644
+--- a/src/guikit-accessibility.adb
++++ b/src/guikit-accessibility.adb
+@@ -30,0 +31 @@ package body Guikit.Accessibility is
++         when Guikit.Draw.Role_Slider        => A11y.Roles.Slider,
+@@ -81 +82,2 @@ package body Guikit.Accessibility is
+-            | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image);
++            | Guikit.Draw.Role_Combo_Box | Guikit.Draw.Role_Link | Guikit.Draw.Role_Image
++            | Guikit.Draw.Role_Slider);
+diff --git a/src/guikit-draw.ads b/src/guikit-draw.ads
+index 2834d7cd6277604c5ad7600b2b6dc12cc0e57f76..2bc4bfbfb875b0cf1b22cc16f22135bf564eb0fd 100644
+--- a/src/guikit-draw.ads
++++ b/src/guikit-draw.ads
+@@ -432 +432,2 @@ package Guikit.Draw is
+-      Role_Image);
++      Role_Image,
++      Role_Slider);
+diff --git a/src/guikit-shared_bytes.adb b/src/guikit-shared_bytes.adb
+index 8d44c016846b435696ddddef5321758b76b8f964..418d67b2d9c7282e6a12f134c00b4d1e66b8e8fe 100644
+--- a/src/guikit-shared_bytes.adb
++++ b/src/guikit-shared_bytes.adb
+@@ -22 +22 @@ package body Guikit.Shared_Bytes is
+-   function To_Shared (Value : Byte_Vectors.Vector) return Bytes is
++   function Create (Size : Natural; Fill : not null access procedure (Data : out Byte_Buffer)) return Bytes is
+@@ -24 +24 @@ package body Guikit.Shared_Bytes is
+-      if Value.Is_Empty then
++      if Size = 0 then
+@@ -27,2 +27,18 @@ package body Guikit.Shared_Bytes is
+-      declare
+-         Number : Natural;
++      return Result : Bytes do
++         Result.Ref := new Payload (Size);
++         Serials.Next (Result.Ref.Serial);
++         Fill (Result.Ref.Data);
++      end return;
++   end Create;
++
++   procedure Copy_To (Value : Bytes; Target : out Byte_Buffer) is
++   begin
++      if Target'Length /= Value.Length then
++         raise Constraint_Error;
++      elsif Target'Length > 0 then
++         Target := Value.Ref.Data;
++      end if;
++   end Copy_To;
++
++   function To_Shared (Value : Byte_Vectors.Vector) return Bytes is
++      procedure Fill (Data : out Byte_Buffer) is
+@@ -30,4 +46,6 @@ package body Guikit.Shared_Bytes is
+-         Serials.Next (Number);
+-         --  A new Atomic_Counter starts at one: this value is the only holder.
+-         return (Ada.Finalization.Controlled with Ref => new Payload'(Count => <>, Serial => Number, Data => Value));
+-      end;
++         for Index in Data'Range loop
++            Data (Index) := Value.Element (Index);
++         end loop;
++      end Fill;
++   begin
++      return Create (Natural (Value.Length), Fill'Access);
+@@ -38,4 +56,8 @@ package body Guikit.Shared_Bytes is
+-      if Value.Ref = null then
+-         return Byte_Vectors.Empty_Vector;
+-      end if;
+-      return Value.Ref.Data;
++      return Result : Byte_Vectors.Vector do
++         if Value.Ref /= null then
++            Result.Reserve_Capacity (Ada.Containers.Count_Type (Value.Length));
++            for B of Value.Ref.Data loop
++               Result.Append (B);
++            end loop;
++         end if;
++      end return;
+@@ -45 +67,3 @@ package body Guikit.Shared_Bytes is
+-     (if Value.Ref = null then 0 else Natural (Value.Ref.Data.Length));
++     (if Value.Ref = null then 0 else Value.Ref.Size);
++
++   function Same_Storage (Left, Right : Bytes) return Boolean is (Left.Ref = Right.Ref);
+@@ -51 +75 @@ package body Guikit.Shared_Bytes is
+-     (Value.Ref.Data.Element (Index));
++     (Value.Ref.Data (Index));
+@@ -54 +77,0 @@ package body Guikit.Shared_Bytes is
+-      use type Byte_Vectors.Vector;
+diff --git a/src/guikit-shared_bytes.ads b/src/guikit-shared_bytes.ads
+index f39c6d00a3ba047dcc5073afa9cba12e40e15278..8db44fefc2837435f6f6a7e8ab81977457e55dbe 100644
+--- a/src/guikit-shared_bytes.ads
++++ b/src/guikit-shared_bytes.ads
+@@ -26,0 +27,14 @@ package Guikit.Shared_Bytes is
++   --  Contiguous storage for a generated image or mapped staging buffer.
++   type Byte_Buffer is array (Positive range <>) of aliased Interfaces.Unsigned_8 with Convention => C;
++
++   --  Fill a new retained buffer directly. The destination is valid only during Fill.
++   --  @param Size Number of bytes to allocate.
++   --  @param Fill Initializes every byte of the one-based destination.
++   --  @return Immutable bytes, or Empty for zero size.
++   function Create (Size : Natural; Fill : not null access procedure (Data : out Byte_Buffer)) return Bytes;
++
++   --  Copy the retained data into an equally sized destination.
++   --  @param Value Immutable source.
++   --  @param Target Destination, exactly Length (Value) bytes.
++   procedure Copy_To (Value : Bytes; Target : out Byte_Buffer);
++
+@@ -54,0 +69,5 @@ package Guikit.Shared_Bytes is
++   --  @param Left First retained buffer.
++   --  @param Right Second retained buffer.
++   --  @return True when both name the same allocation, or both are empty.
++   function Same_Storage (Left, Right : Bytes) return Boolean;
++
+@@ -72 +91 @@ private
+-   type Payload is record
++   type Payload (Size : Natural) is record
+@@ -75 +94 @@ private
+-      Data   : Byte_Vectors.Vector;
++      Data   : Byte_Buffer (1 .. Size);
+diff --git a/src/guikit-vulkan-atlas_uploads.adb b/src/guikit-vulkan-atlas_uploads.adb
+index 393969256c5264f8435a9937e3101b99109e9202..4a6a0cac0ad6f3220066d2bb2aa8fe5bcd5287dd 100644
+--- a/src/guikit-vulkan-atlas_uploads.adb
++++ b/src/guikit-vulkan-atlas_uploads.adb
+@@ -5 +5 @@ package body Atlas_Uploads is
+-   Binding : constant array (Atlas_Kind) of Interfaces.Unsigned_32 := [Text_Atlas => 0, Icon_Atlas => 1];
++   Binding : constant array (Atlas_Kind) of Interfaces.Unsigned_32 := [Text_Atlas => 0, others => 1];
+@@ -17 +17,2 @@ package body Atlas_Uploads is
+-         dst_Set               => Renderer.Descriptor_Set,
++         dst_Set               =>
++           (if Source = Dynamic_Texture then Renderer.Dynamic_Set else Renderer.Descriptor_Set),
+@@ -58,0 +60,3 @@ package body Atlas_Uploads is
++      elsif Kind = Dynamic_Texture then
++         --  Both statically used shader bindings must be valid in this set.
++         Write_Binding (Renderer, Target => Text_Atlas, Source => Kind);
+@@ -79,0 +84,3 @@ package body Atlas_Uploads is
++         when Dynamic_Texture =>
++            Renderer.Dynamic_Pixels := Guikit.Shared_Bytes.Empty;
++            Renderer.Dynamic_First := 0;
+diff --git a/src/guikit-vulkan-build_submission.adb b/src/guikit-vulkan-build_submission.adb
+index f32c8fd0b12d8f4b2cf959821639ac3535619d16..063658f97e8af9bde8fdbe06c113f81a4abb64ca 100644
+--- a/src/guikit-vulkan-build_submission.adb
++++ b/src/guikit-vulkan-build_submission.adb
+@@ -10 +10,2 @@ function Build_Submission
+-   Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
++   Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
++      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
+@@ -283,0 +285,34 @@ is
++   procedure Emit_Dynamic is
++      D : Guikit.Draw.Image_Rectangle renames Dynamic.Destination;
++      C : Guikit.Draw.Image_Rectangle renames Dynamic.Clip;
++      L : constant Wide := Wide'Max (0, Wide'Max (Wide (D.X), Wide (C.X)));
++      T : constant Wide := Wide'Max (0, Wide'Max (Wide (D.Y), Wide (C.Y)));
++      R : constant Wide := Wide'Min (Wide (Layout.Width), Wide'Min
++        (Wide (D.X) + Wide (D.Width), Wide (C.X) + Wide (C.Width)));
++      B : constant Wide := Wide'Min (Wide (Layout.Height), Wide'Min
++        (Wide (D.Y) + Wide (D.Height), Wide (C.Y) + Wide (C.Height)));
++      function U (X : Wide) return Float is (Float (X - Wide (D.X)) / Float (D.Width));
++      function V (Y : Wide) return Float is (Float (Y - Wide (D.Y)) / Float (D.Height));
++   begin
++      if D.Width = 0 or else D.Height = 0 then
++         return;
++      elsif Dynamic.Width > 8_192 or else Dynamic.Height > 8_192
++        or else Dynamic.Pixels.Length /= Dynamic.Width * Dynamic.Height * 4
++      then
++         Result.Images := Invalid_Image;
++      elsif L < R and then T < B then
++         if Dynamic.Pixels.Length > Max_Icon_Atlas_Bytes
++           or else Result.Vertices.Last_Index > Max_Batch_Vertices - 6
++         then
++            Result.Images := Image_Budget_Exceeded;
++            return;
++         end if;
++         Result.Images := Image_Ready;
++         Result.Dynamic := Dynamic;
++         Result.Dynamic_First := Result.Vertices.Last_Index + 1;
++         Result.Texture_Count := Result.Texture_Count + 1;
++         Append_Quad (Float (L), Float (T), Float (R - L), Float (B - T),
++                      U (L), V (T), U (R), V (B), Guikit.Draw.Icon_Document_Color, True, Texture_Dynamic);
++      end if;
++   end Emit_Dynamic;
++
+@@ -440,0 +476,4 @@ begin
++   Emit_Dynamic;
++   if Result.Images in Invalid_Image | Image_Budget_Exceeded then
++      return (Images => Result.Images, others => <>);
++   end if;
+diff --git a/src/guikit-vulkan-create_descriptor_resources.adb b/src/guikit-vulkan-create_descriptor_resources.adb
+index 5c07e6d9b6d5ae8892f6495688dece2ede986ed3..e63903fcb2671af7052d0ec4271ede7d5e96178f 100644
+--- a/src/guikit-vulkan-create_descriptor_resources.adb
++++ b/src/guikit-vulkan-create_descriptor_resources.adb
+@@ -28 +28 @@ is
+-         descriptor_Count => Interfaces.Unsigned_32 (Binding'Length))];
++         descriptor_Count => 4)];
+@@ -33 +33 @@ is
+-      max_Sets        => 1,
++      max_Sets        => 2,
+@@ -38 +38 @@ is
+-   Set_Layouts   : aliased Descriptor_Set_Layout_Array_C (1 .. 1);
++   Set_Layouts   : aliased Descriptor_Set_Layout_Array_C (1 .. 2);
+@@ -40 +40 @@ is
+-   Sets          : aliased Descriptor_Set_Array_C (1 .. 1);
++   Sets          : aliased Descriptor_Set_Array_C (1 .. 2);
+@@ -66 +66 @@ begin
+-   Set_Layouts := [1 => Layout_Handle];
++   Set_Layouts := [others => Layout_Handle];
+@@ -71 +71 @@ begin
+-      descriptor_Set_Count  => 1,
++      descriptor_Set_Count  => 2,
+@@ -79 +79 @@ begin
+-   if Result /= Vk.SUCCESS or else Sets (1) = System.Null_Address then
++   if Result /= Vk.SUCCESS or else (for some S of Sets => S = System.Null_Address) then
+@@ -87,0 +88 @@ begin
++   Renderer.Dynamic_Set := Sets (2);
+diff --git a/src/guikit-vulkan-destroy_swapchain_resources.adb b/src/guikit-vulkan-destroy_swapchain_resources.adb
+index cdc044c6ac6e3f801ac66b7c132512fd4e010adb..4c438d79b63f6e9de09bd41a3db2ca723604a44b 100644
+--- a/src/guikit-vulkan-destroy_swapchain_resources.adb
++++ b/src/guikit-vulkan-destroy_swapchain_resources.adb
+@@ -47,0 +48 @@ is
++         Renderer.Dynamic_Set := System.Null_Address;
+@@ -96,0 +98 @@ is
++      Renderer.Dynamic_Set := System.Null_Address;
+diff --git a/src/guikit-vulkan-present.adb b/src/guikit-vulkan-present.adb
+index 70967da2e50536ace5ceb69c2ce015175cc6ebcd..8238d044651c3a576db2d97ef4aa9a1409d61b0c 100644
+--- a/src/guikit-vulkan-present.adb
++++ b/src/guikit-vulkan-present.adb
+@@ -78,0 +79,41 @@ is
++   --  The previous draw has retired before this is called. Retain the pixels
++   --  so the identity used to suppress an upload cannot be recycled.
++   function Upload_Dynamic return Boolean is
++      Image : Guikit.Draw.Image_Quad renames Batch.Dynamic;
++      Texture : Atlas_Texture renames Renderer.Atlases (Dynamic_Texture);
++      Bytes : constant Natural := Image.Pixels.Length;
++      procedure Fill (Target : Byte_Array_Conversions.Object_Pointer) is
++      begin
++         Guikit.Shared_Bytes.Copy_To (Image.Pixels, Target.all (1 .. Bytes));
++      end Fill;
++   begin
++      if Batch.Dynamic_First = 0 then
++         if Texture.Texture_Live or else Texture.Staging_Live then
++            Atlas_Uploads.Release_Staging (Renderer, Dynamic_Texture);
++            Atlas_Uploads.Release_Texture (Renderer, Dynamic_Texture);
++         end if;
++         Renderer.Dynamic_Pixels := Guikit.Shared_Bytes.Empty;
++         return True;
++      elsif Batch.Dynamic_First > Batch.Vertices.Last_Index - 5
++        or else Image.Width > 8_192 or else Image.Height > 8_192
++        or else Bytes /= Image.Width * Image.Height * 4 or else Bytes > Max_Icon_Atlas_Bytes
++      then
++         return False;
++      end if;
++      if not Texture.Texture_Live or else Texture.Width /= Image.Width or else Texture.Height /= Image.Height
++        or else not Guikit.Shared_Bytes.Same_Storage (Renderer.Dynamic_Pixels, Image.Pixels)
++      then
++         if not Atlas_Uploads.Upload
++           (Renderer, Dynamic_Texture, Image.Width, Image.Height, Atlas_Texture_RGBA8, Bytes, Fill'Access)
++         then
++            return False;
++         end if;
++         Renderer.Dynamic_Pixels := Image.Pixels;
++         if Renderer.Atlas_Transfers < Natural'Last then
++            Renderer.Atlas_Transfers := Renderer.Atlas_Transfers + 1;
++         end if;
++      end if;
++      Renderer.Dynamic_First := Batch.Dynamic_First;
++      return True;
++   end Upload_Dynamic;
++
+@@ -106 +147 @@ is
+-      if not Upload_Atlas (Renderer, Batch) then
++      if not Upload_Atlas (Renderer, Batch) or else not Upload_Dynamic then
+@@ -117 +158 @@ is
+-      if Batch.Images = Image_Ready
++      if Batch.Images = Image_Ready and then (Batch.Dynamic_First = 0 or else Batch.Icon_Atlas_Dirty)
+diff --git a/src/guikit-vulkan-record_command_buffers.adb b/src/guikit-vulkan-record_command_buffers.adb
+index d441bb2a17f258ffdcad09b013eeb1c06e32dd63..9c0bc192a8991cd99df147e53871f513b70f2a79 100644
+--- a/src/guikit-vulkan-record_command_buffers.adb
++++ b/src/guikit-vulkan-record_command_buffers.adb
+@@ -116 +116,15 @@ is
+-      Sets           : aliased Descriptor_Set_Array_C (1 .. 1) := [1 => Renderer.Descriptor_Set];
++      Start : constant Natural := Renderer.Dynamic_First;
++      procedure Draw (Set : Vk.Descriptor_Set_T; Offset, Count : Natural) is
++         Sets : aliased Descriptor_Set_Array_C (1 .. 1) := [1 => Set];
++      begin
++         if Count = 0 then
++            return;
++         end if;
++         Vk.Cmd_Bind_Descriptor_Sets
++           (command_Buffer => Buffer, pipeline_Bind_Point => Vk.PIPELINE_BIND_POINT_GRAPHICS,
++            layout => Renderer.Pipeline_Layout, first_Set => 0, descriptor_Set_Count => 1,
++            p_Descriptor_Sets => Sets'Address, dynamic_Offset_Count => 0, p_Dynamic_Offsets => System.Null_Address);
++         Vk.Cmd_Draw
++           (command_Buffer => Buffer, vertex_Count => Interfaces.Unsigned_32 (Count),
++            instance_Count => 1, first_Vertex => Interfaces.Unsigned_32 (Offset), first_Instance => 0);
++      end Draw;
+@@ -128,9 +142 @@ is
+-      Vk.Cmd_Bind_Descriptor_Sets
+-        (command_Buffer        => Buffer,
+-         pipeline_Bind_Point   => Vk.PIPELINE_BIND_POINT_GRAPHICS,
+-         layout                => Renderer.Pipeline_Layout,
+-         first_Set             => 0,
+-         descriptor_Set_Count  => 1,
+-         p_Descriptor_Sets     => Sets'Address,
+-         dynamic_Offset_Count  => 0,
+-         p_Dynamic_Offsets     => System.Null_Address);
++
+@@ -143,6 +149,7 @@ is
+-      Vk.Cmd_Draw
+-        (command_Buffer => Buffer,
+-         vertex_Count   => Interfaces.Unsigned_32 (Vertex_Count),
+-         instance_Count => 1,
+-         first_Vertex   => 0,
+-         first_Instance => 0);
++      if Start = 0 then
++         Draw (Renderer.Descriptor_Set, 0, Vertex_Count);
++      elsif Start <= Vertex_Count - 5 then
++         Draw (Renderer.Descriptor_Set, 0, Start - 1);
++         Draw (Renderer.Dynamic_Set, Start - 1, 6);
++         Draw (Renderer.Descriptor_Set, Start + 5, Vertex_Count - Start - 5);
++      end if;
+@@ -270,25 +277,6 @@ is
+-      if Renderer.Atlases (Text_Atlas).Upload_Pending
+-        and then Renderer.Atlases (Text_Atlas).Texture_Live
+-        and then Renderer.Atlases (Text_Atlas).Staging_Live
+-      then
+-         Record_Texture_Upload
+-           (Buffer      => Buffer,
+-            Image       => Renderer.Atlases (Text_Atlas).Image,
+-            Staging     => Renderer.Atlases (Text_Atlas).Staging_Buffer,
+-            Initialized => Renderer.Atlases (Text_Atlas).Initialized,
+-            Width       => Renderer.Atlases (Text_Atlas).Width,
+-            Height      => Renderer.Atlases (Text_Atlas).Height);
+-      end if;
+-
+-      if Renderer.Atlases (Icon_Atlas).Upload_Pending
+-        and then Renderer.Atlases (Icon_Atlas).Texture_Live
+-        and then Renderer.Atlases (Icon_Atlas).Staging_Live
+-      then
+-         Record_Texture_Upload
+-           (Buffer      => Buffer,
+-            Image       => Renderer.Atlases (Icon_Atlas).Image,
+-            Staging     => Renderer.Atlases (Icon_Atlas).Staging_Buffer,
+-            Initialized => Renderer.Atlases (Icon_Atlas).Initialized,
+-            Width       => Renderer.Atlases (Icon_Atlas).Width,
+-            Height      => Renderer.Atlases (Icon_Atlas).Height);
+-      end if;
++      for Texture of Renderer.Atlases loop
++         if Texture.Upload_Pending and then Texture.Texture_Live and then Texture.Staging_Live then
++            Record_Texture_Upload
++              (Buffer, Texture.Image, Texture.Staging_Buffer, Texture.Initialized, Texture.Width, Texture.Height);
++         end if;
++      end loop;
+@@ -329,8 +317,6 @@ begin
+-   if Renderer.Atlases (Text_Atlas).Upload_Pending then
+-      Renderer.Atlases (Text_Atlas).Initialized := True;
+-      Renderer.Atlases (Text_Atlas).Upload_Pending := False;
+-   end if;
+-   if Renderer.Atlases (Icon_Atlas).Upload_Pending then
+-      Renderer.Atlases (Icon_Atlas).Initialized := True;
+-      Renderer.Atlases (Icon_Atlas).Upload_Pending := False;
+-   end if;
++   for Texture of Renderer.Atlases loop
++      if Texture.Upload_Pending then
++         Texture.Initialized := True;
++         Texture.Upload_Pending := False;
++      end if;
++   end loop;
+diff --git a/src/guikit-vulkan.adb b/src/guikit-vulkan.adb
+index dd4d1198caa6269589ff9008e12eeb142cee8568..4decfdd44987ccdf7b14f93f00881c7b81d287e9 100644
+--- a/src/guikit-vulkan.adb
++++ b/src/guikit-vulkan.adb
+@@ -197,2 +197 @@ package body Guikit.Vulkan is
+-   type Byte_Array is array (Positive range 1 .. Max_Icon_Atlas_Bytes) of aliased Interfaces.Unsigned_8
+-     with Convention => C;
++   subtype Byte_Array is Guikit.Shared_Bytes.Byte_Buffer (1 .. Max_Icon_Atlas_Bytes);
+@@ -1331 +1330,2 @@ package body Guikit.Vulkan is
+-      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
++      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
++      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
+diff --git a/src/guikit-vulkan.ads b/src/guikit-vulkan.ads
+index 188fa9d2409137390ba31976747d8af8b63b150c..b8f3ab82ac2bad23ac95452b9186334d96856937 100644
+--- a/src/guikit-vulkan.ads
++++ b/src/guikit-vulkan.ads
+@@ -48 +48 @@ package Guikit.Vulkan is
+-      Texture_Icon_Atlas);
++      Texture_Icon_Atlas, Texture_Dynamic);
+@@ -73,0 +74,3 @@ package Guikit.Vulkan is
++   No_Dynamic_Image : constant Guikit.Draw.Image_Quad :=
++     (Guikit.Shared_Bytes.Empty, 1, 1, (others => <>), (others => <>));
++
+@@ -74,0 +78,3 @@ package Guikit.Vulkan is
++      --  One retained RGBA image with a dedicated device texture, drawn before the ordinary atlas tiles.
++      Dynamic                : Guikit.Draw.Image_Quad := No_Dynamic_Image;
++      Dynamic_First          : Natural := 0;
+@@ -365,0 +372,2 @@ package Guikit.Vulkan is
++   --  @param Dynamic Optional straight RGBA8 quad up to 8192 per side and 32 MiB. Its texture and staging
++   --    are reused after the previous submission fence. Omit it on a later frame to release both.
+@@ -379 +387,2 @@ package Guikit.Vulkan is
+-      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector)
++      Images             : Guikit.Draw.Image_Quad_Vectors.Vector := Guikit.Draw.Image_Quad_Vectors.Empty_Vector;
++      Dynamic            : Guikit.Draw.Image_Quad := No_Dynamic_Image)
+@@ -563 +572 @@ private
+-   type Atlas_Kind is (Text_Atlas, Icon_Atlas);
++   type Atlas_Kind is (Text_Atlas, Icon_Atlas, Dynamic_Texture);
+@@ -585,0 +595,3 @@ private
++      Dynamic_Set           : Vk.Descriptor_Set_T := System.Null_Address;
++      Dynamic_First         : Natural := 0;
++      Dynamic_Pixels        : Guikit.Shared_Bytes.Bytes;

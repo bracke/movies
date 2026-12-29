@@ -51,6 +51,8 @@ package body Evidence_Inputs is
       Tree ("packaging");
       Tree ("share");
       Tree (".github/workflows");
+      Tree (".github/actions");
+      Tree ("ci");
       Files.Include ("tests/fixtures/MANIFEST.md");
       Files.Include ("docs/api.gpr");
       Files.Include ("docs/proof.gpr");
