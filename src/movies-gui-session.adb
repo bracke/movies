@@ -422,7 +422,10 @@ begin
       delay 0.250;
    end select;
    declare
-      Size : constant Settings.Window_Size := Settings.Geometry (Model.Status.Prefs);
+      --  Give live probes a reproducible initial viewport on software Vulkan. The device probe
+      --  subsequently exercises eight larger sizes and both fullscreen transitions.
+      Size : constant Settings.Window_Size :=
+        (if Live then (Width => 480, Height => 320) else Settings.Geometry (Model.Status.Prefs));
    begin
       W.Init (Native, Glfw.Size (Size.Width), Glfw.Size (Size.Height), Text ("title"));
    end;

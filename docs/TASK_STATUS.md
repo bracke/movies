@@ -2,6 +2,13 @@
 
 Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
 
+With the pinned CI dependencies, the 480 × 320 live probe viewport passed Linux Vulkan smoke,
+multitrack playback, transitions and the 75-frame window test. The latter paired 74 timestamps
+with 18.25 ms peak offset. The isolated release checker accepted 4,277 of 4,744 application lines
+(90.15%), all 19 AUnit groups, the timeline proof, API and fixtures. Both fixture inventories passed.
+The smaller viewport affects automated probes only. Earlier runs at the default window size missed
+frames under heavy CPU load. Sustained playback, native install reviews and milestone sign-off remain open.
+
 The live coverage suite now measures transitions and checks the 4,096-character input bound.
 Linux negative tests remove the display variables in child processes and require status 77 from the
 live probe and status 1 from an ordinary launch. The required live tests still need a working display.

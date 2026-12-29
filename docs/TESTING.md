@@ -115,6 +115,10 @@ Each successful native build runs `tools/bin/package_release --downloads` after 
 * Windows requires Inno Setup, ldd and 7z on PATH. The ZIP is integrity-tested and contains the same staged tree as the installer.
 * macOS requires the native DMG tools and the Vulkan stack. The archive step mounts the DMG read-only, runs the bundled executable's headless smoke, archives Movies.app with its frameworks and detaches the image.
 
+Live smoke and window timing probes start at 480 × 320 logical pixels to keep the initial viewport
+consistent on software renderers. The smoke probe still tests eight resizes and fullscreen transitions.
+Interactive launches use the saved window geometry.
+
 The Linux virtual sink stays active between clips. The hosted desktop setup exports
 `MOVIES_TIMING_LATENCY_MSEC=200` for the transition, playback timing and window timing probes.
 The short audio and device-switch tests use the default buffer. For local virtual-sink coverage,
