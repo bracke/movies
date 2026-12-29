@@ -1,6 +1,7 @@
 separate (Movies.GUI)
 function Session
-  (Paths : Files.Vector; Hold, Live, Allow_Resume, Headless : Boolean; Frames : Natural := 0) return Outcome is
+  (Paths : Files.Vector; Hold, Live, Allow_Resume, Headless : Boolean; Frames : Natural := 0;
+      Incoming : String := ""; Sandbox : String := "") return Outcome is
    use Ada.Real_Time;
    use type GPU.Texture_Source, Guikit.Device_Memory.Amount;
    Initial_Bytes : constant Guikit.Device_Memory.Amount := Guikit.Device_Memory.Used;
@@ -35,8 +36,8 @@ function Session
 
    procedure Free is new Ada.Unchecked_Deallocation (Window, Handle);
    Bus : aliased Channel;
-   Root : aliased constant String := History.Directory;
-   Worker : Controller (Bus'Access, (if Live or Headless then null else Root'Access), Allow_Resume);
+   Root : aliased constant String := (if Live then Sandbox else History.Directory);
+   Worker : Controller (Bus'Access, (if Headless or Root = "" then null else Root'Access), Allow_Resume);
    Thumbs : aliased Previews.Mailbox;
    Decoder : Previews.Worker (Thumbs'Access);
    Folders : aliased Chooser.Mailbox;
@@ -147,6 +148,8 @@ function Session
    Next : Positive := 1;
    Pending : Files.Vector := Paths;
    Desktop_Menu : Taskbar.Menu;
+   Batch_New : Boolean := False;
+   Drop_Target : Natural := 0;
    Append_Only : Boolean := False;
    Confirm_After : Ada.Real_Time.Time := Ada.Real_Time.Time_First;
    Replace_Pressed : Boolean := False;
@@ -174,11 +177,17 @@ function Session
       end if;
    end Poll_Settings;
 
-   procedure Send (Kind : Action; Path : String := ""; Target : Videolib.Tick := 0) is
-      Request : Command := (Kind, Target, To_Unbounded_String (Path), Hold or Live, Model.Status.Id, UI.Draft);
+   procedure Send (Kind : Action; Path : String := ""; Target : Videolib.Tick := 0; Origin : Natural := 0) is
+      Request : Command :=
+        (Kind, Target, To_Unbounded_String (Path), Hold or Live, Model.Status.Id, UI.Draft, Origin);
       Accepted : Boolean;
    begin
-      if Kind in New_Tab .. Close_Right and then not Headless and then Next <= Pending.Last_Index
+      if Kind in New_Tab .. Close_Right then
+         UI.First_Tab := 0;
+         UI.Hover_Tab := 0;
+      end if;
+      if Kind in New_Tab .. Close_Right and then Kind /= Open_Tab and then not Headless
+        and then Next <= Pending.Last_Index
         and then (Kind /= Close_Tab or else Target not in 0 | Videolib.Tick (Model.Status.Tabs.Active))
       then
          --  Finish submitting the current file batch before changing the destination queue.
@@ -189,6 +198,8 @@ function Session
         (Kind = Close_Tab and then Target in 0 | Videolib.Tick (Model.Status.Tabs.Active))
       then
          Pending.Clear;
+         Batch_New := False;
+         Drop_Target := 0;
          if Win /= null then
             Win.Drop.Pending.Clear;
          end if;
@@ -282,7 +293,7 @@ function Session
         and then not UI.Keyboard and then not UI.Dragging and then not UI.Editing and then UI.Input = None
         and then UI.Rows.Is_Empty and then UI.Popup.Kind = Closed
         and then Win.Focused and then Clock >= Win.Activity + Seconds (Timeout);
-      Tip : constant Boolean := UI.Hover in Tile and then not UI.Held and then not Hidden
+      Tip : constant Boolean := (UI.Hover in Tile or UI.Hover_Tab > 0) and then not UI.Held and then not Hidden
         and then Clock >= Win.Activity + Milliseconds (450);
    begin
       if Tip /= UI.Tip then
@@ -296,6 +307,15 @@ function Session
          Win.Dirty := True;
       end if;
    end Update_Controls;
+
+   type Exchange_Operation is (Register, Poll, Begin_Move, Drag_Out, Unregister);
+   Window_Store : History.Store;
+   Window_Id, Outgoing, Sent, Last_Seen, Last_Notice : Unbounded_String;
+   Receiving_Id : Unbounded_String := To_Unbounded_String (Incoming);
+   Window_Number, Moving : Natural := 0;
+   Expires, Next_Check : Ada.Real_Time.Time := Clock;
+   Destination : Unbounded_String;
+   procedure Exchange (Operation : Exchange_Operation; Source : Natural := 0) is separate;
 
    procedure Cleanup (Save_Window : Boolean := False) is separate;
 
@@ -312,6 +332,8 @@ function Session
    procedure Desktop_Choice (Path : String) is
    begin
       if Path /= "" then
+         Batch_New := False;
+         Drop_Target := 0;
          Pending.Clear;
          Pending.Append (Path);
          Next := 1;
@@ -347,6 +369,8 @@ function Session
                UI.Name := Null_Unbounded_String;
                Browse (Path);
                Pending.Clear;
+               Drop_Target := 0;
+               Batch_New := False;
             end if;
          end;
       end if;
@@ -375,6 +399,26 @@ function Session
       UI.Target := (others => <>);
    end End_Drag;
 
+   function Drop_Index return Natural is
+      X, Y : Glfw.Input.Mouse.Coordinate;
+      A, B : Glfw.Size;
+   begin
+      if not Show_Tabs (UI) then
+         return 0;
+      end if;
+      Win.Get_Cursor_Pos (X, Y);
+      Win.Get_Size (A, B);
+      if A > 0 and then B > 0 and then Integer (Float (Y) * Float (Height) / Float (B)) in 34 .. 33 + Tab_Height then
+         return Tab_At (Strip_At (Model.Status, UI, Width), Integer (Float (X) * Float (Width) / Float (A)));
+      end if;
+      return 0;
+   end Drop_Index;
+
+   procedure Detach (Index : Positive; Dragged : Boolean := False) is
+   begin
+      Exchange ((if Dragged then Drag_Out else Begin_Move), Index);
+   end Detach;
+   function Tab_Input (E : Event) return Boolean is separate;
    procedure Dispatch (E : Event) is separate;
 
    procedure Resize_And_Turn is
@@ -391,6 +435,7 @@ function Session
 
    function Advance_Probe (Batch : GPU.Submission_Batch) return Boolean is separate;
    function Exercise return Outcome is separate;
+   function Check_Transfer return Boolean is separate;
 begin
    if Headless then
       Result := Exercise;
@@ -439,8 +484,12 @@ begin
    begin
       W.Init (Native, Glfw.Size (Size.Width), Glfw.Size (Size.Height), Text ("title"));
    end;
+   if Paths.Is_Empty and then Allow_Resume then
+      Send (Restore_Session);
+   end if;
    Set_Window_Icon;
    W.Show (Native);
+   Exchange (Register);
    Assist.Start;
    Assist.Attach_Window (1, W.Native.Handle (Native));
    Drops.Watch (Native, Win.Drop'Access, 1_001);
@@ -488,6 +537,7 @@ begin
          end loop;
       end;
       Poll_Settings;
+      Exchange (Poll);
       Taskbar.Refresh (Desktop_Menu, Bus);
       if UI.Desktop_Error /= Taskbar.Failed (Desktop_Menu) then
          UI.Desktop_Error := Taskbar.Failed (Desktop_Menu);
@@ -501,6 +551,8 @@ begin
       end if;
       if not Win.Drop.Pending.Is_Empty then
          Append_Only := False;
+         Drop_Target := Drop_Index;
+         Batch_New := False;
          Pending.Move (Win.Drop.Pending);
          Next := 1;
       end if;
@@ -511,13 +563,24 @@ begin
       end if;
       Check_Folder;
       while Next <= Pending.Last_Index loop
-         Send ((if Next = 1 and not Append_Only then Open_Files else Queue_Add), Pending.Element (Next));
+         if Next = 1 and (Drop_Target /= 0 or Batch_New) then
+            Send (Open_Tab, Pending.Element (Next), Videolib.Tick (Drop_Target));
+            if not UI.Busy then
+               Drop_Target := 0;
+               Batch_New := False;
+            end if;
+         else
+            Send ((if Next = 1 and not Append_Only then Open_Files else Queue_Add), Pending.Element (Next));
+         end if;
          exit when UI.Busy;
          Next := Next + 1;
       end loop;
       Poll_Folder;
       if Win.Lost_Focus then
          UI.Popup.Kind := Closed;
+         UI.Press_Tab := 0;
+         UI.Drag_Tab := 0;
+         UI.Hover_Tab := 0;
          UI.Hover := Scrubber;
          UI.Held := False;
          End_Drag;
@@ -527,7 +590,7 @@ begin
             Highlight : constant Positive := UI.Popup.Index;
          begin
             Dispatch ((Motion => True, X => Win.Mouse_X, Y => Win.Mouse_Y, others => <>));
-            Win.Dirty := Win.Dirty or Before /= UI.Hover or Highlight /= UI.Popup.Index;
+            Win.Dirty := Win.Dirty or UI.Drag_Tab > 0 or Before /= UI.Hover or Highlight /= UI.Popup.Index;
          end;
       end if;
       for I in 1 .. Win.Count loop
@@ -581,6 +644,7 @@ begin
          W.Get_Framebuffer_Size (Native, FW, FH);
          if not Win.Iconified and then FW in 240 .. 16_384 and then FH in 180 .. 16_384 and then
            (Win.Dirty or else Pixel_Width /= Natural (FW) or else Pixel_Height /= Natural (FH)
+            or else Latest.Parcel /= Model.Parcel or else Latest.Receipt /= Model.Receipt
             or else Latest.Status /= (Model.Status with delta Metrics => Latest.Status.Metrics) or else
             Guikit.Shared_Bytes.Serial (Latest.Frame.Pixels) /= Guikit.Shared_Bytes.Serial (Model.Frame.Pixels))
          then
@@ -655,6 +719,10 @@ begin
    end loop;
    if Live and Result = Fail then
       Ada.Text_IO.Put_Line (Stage'Image & " " & Model.Status.State'Image & " " & Model.Status.Error'Image);
+   end if;
+   if Live and then Frames = 0 and then Result = Pass and then not Check_Transfer then
+      Result := Fail;
+      Ada.Text_IO.Put_Line ("tab transfer failed");
    end if;
    Cleanup (Save_Window => True);
    if Live then

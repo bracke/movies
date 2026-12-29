@@ -84,6 +84,12 @@ package body Movies.Commands is
          when Close_Tab => return C.Target in 0 .. Tick (S.Tabs.Count) and (S.Tabs.Count > 1 or S.State /= Empty);
          when Reopen_Tab => return S.Tabs.Reopen and S.Tabs.Count < Max_Tabs;
          when Close_Others => return S.Tabs.Count > 1 and C.Target in 1 .. Tick (S.Tabs.Count);
+         when Reorder_Tab => return C.Origin in 1 .. S.Tabs.Count and C.Target in 1 .. Tick (S.Tabs.Count);
+         when Open_Tab => return Named and then
+           (if C.Target = 0 then S.Tabs.Count < Max_Tabs else C.Target in 1 .. Tick (S.Tabs.Count));
+         when Export_Tab | Finish_Move => return C.Target in 1 .. Tick (S.Tabs.Count) and Length (C.Path) > 0;
+         when Restore_Session => return S.State = Empty and S.Tabs.Count = 1 and C.Target = 0;
+         when Import_Tab => return S.Tabs.Count < Max_Tabs and Length (C.Path) > 0 and C.Target = 0;
          when Close_Right => return C.Target in 1 .. Tick (S.Tabs.Count - 1);
          when Quit | Toggle_History | Clear_History | Apply_Settings => return True;
          when Open_Recent => return S.Remember and C.Target in 0 .. 50;

@@ -2,9 +2,10 @@ separate (Movies.GUI.Session)
 procedure Cleanup (Save_Window : Boolean := False) is
    Accepted : Boolean;
 begin
+   Exchange (Unregister);
    Folders.Cancel (True);
    Thumbs.Cancel (True);
-   if Save_Window and then not Live then
+   if Save_Window and then (not Live or Sandbox /= "") then
       declare
          X, Y : Glfw.Size;
          Request : Command := (Kind => Quit, others => <>);

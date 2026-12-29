@@ -27,10 +27,12 @@ package Movies.Playback is
    --  @field Source Opened path.
    --  @field Revision Identity observed during preparation.
    --  @field Frame Displayed pixels with optional captions.
+   --  @field Parcel Encoded queue for the current outgoing window transfer.
+   --  @field Receipt Identifier of a successfully imported tab.
    --  @field Clean Original picture without text.
    type View is record
       Status : Snapshot;
-      Source, Revision : Ada.Strings.Unbounded.Unbounded_String;
+      Source, Revision, Parcel, Receipt : Ada.Strings.Unbounded.Unbounded_String;
       Frame, Clean : Media.Picture;
    end record;
    --  Choose the picture to retain for PNG export.

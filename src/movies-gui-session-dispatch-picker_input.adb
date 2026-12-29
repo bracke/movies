@@ -2,6 +2,7 @@ separate (Movies.GUI.Session.Dispatch)
 procedure Picker_Input is
 begin
    if Key = K.Escape then
+      UI.Open_Separately := False;
       Captured := (others => <>);
       Folders.Cancel;
       UI.Scanning := False;
@@ -77,8 +78,11 @@ begin
                      return;
                   end if;
                end if;
-               Send ((case UI.Input is when File_Name => Open_Files, when PNG_Name => Save_Screenshot,
+               Send ((case UI.Input is when File_Name =>
+                        (if UI.Open_Separately or E.Primary then Open_Tab else Open_Files),
+                      when PNG_Name => Save_Screenshot,
                       when Additional => Queue_Add, when others => Open_Subtitle), Path);
+               UI.Open_Separately := False;
                Folders.Cancel;
                UI.Scanning := False;
                UI.Input := None;

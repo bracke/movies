@@ -39,24 +39,47 @@ is
    end Box;
    procedure Bars is separate;
    Strip : constant Natural := (if Show_Tabs (UI) then Tab_Height else 0);
+   function Wrapped_Path (Path : String) return String is
+      Capacity : constant Positive := (Width - 40) / Guikit.Layout.Caret_Advance_Width (22);
+      First : Positive := Path'First;
+      Result : Unbounded_String;
+   begin
+      while First <= Path'Last loop
+         declare
+            Row : constant String := Guikit.Utf8.Prefix_By_Units (Path (First .. Path'Last), Capacity);
+         begin
+            exit when Row = "";
+            if First > Path'First then
+               Append (Result, ASCII.LF);
+            end if;
+            Append (Result, Row);
+            First := First + Row'Length;
+         end;
+      end loop;
+      return To_String (Result);
+   end Wrapped_Path;
    procedure Draw_Tabs is
-      Size : constant Positive := Tab_Width (S, Width);
-      X : Natural := 0;
+      L : constant Strip_Layout := Strip_At (S, UI, Width);
+      Size : constant Positive := L.Size;
+      X : Natural := L.Left;
    begin
       Box (0, 34, Width, Tab_Height, D.Pane_Color);
-      for I in 1 .. S.Tabs.Count loop
+      if L.Left > 0 then
+         Put (8, 37, 20, "‹", (if L.First > 1 then D.Text_Color else D.Disabled_Text_Color));
+         Put (Width - 19, 37, 18, "›", (if L.Last < S.Tabs.Count then D.Text_Color else D.Disabled_Text_Color));
+      end if;
+      for I in L.First .. L.Last loop
          if I = S.Tabs.Active then
             Box (X, 34, Size - 1, Tab_Height, D.Selection_Color);
             Box (X, 34 + Tab_Height - 2, Size - 1, 2, D.Accent_Gold_Color);
          else
             Box (X + Size - 1, 38, 1, 20, D.Border_Color);
          end if;
-         if Size >= 76 then
-            Put (X + 7, 37, Size - 33, Tab_Title (S, I));
-            Put (X + Size - 20, 37, 19, "×", D.Muted_Text_Color);
-         else
-            Put (X, 37, Size, I'Image);
+         if UI.Drag_Tab /= 0 and UI.Hover_Tab = I then
+            Box ((if UI.Drag_Tab < I then X + Size - 3 else X), 34, 3, Tab_Height, D.Accent_Gold_Color);
          end if;
+         Put (X + 7, 37, Size - 33, Tab_Title (S, I));
+         Put (X + Size - 20, 37, 19, "×", D.Muted_Text_Color);
          X := X + Size;
       end loop;
       Put (X + 8, 37, 22, "+", (if S.Tabs.Count < Max_Tabs then D.Text_Color else D.Muted_Text_Color));
@@ -278,6 +301,11 @@ begin
          then D.Error_Text_Color else D.Text_Color));
    if Showing then
       Commands_Overlay;
+   elsif UI.Tip and then Strip > 0 and then UI.Hover_Tab in 1 .. S.Tabs.Count
+     and then UI.Press_Tab = 0 and then Length (S.Tabs.Names (UI.Hover_Tab)) > 0
+   then
+      Guikit.Widgets.Draw_Hover_Tooltip
+        (Boxes, Labels, Width, Height, Width / 2, 60, Wrapped_Path (To_String (S.Tabs.Names (UI.Hover_Tab))), 22);
    elsif UI.Tip and UI.Hover in Tile and not UI.Hidden and UI.Rows.Is_Empty and not UI.Editing and UI.Input = None then
       Guikit.Widgets.Draw_Hover_Tooltip
         (Boxes, Labels, Width, Height, Left (UI.Hover, Width) + Cell (UI.Hover, Width) / 2,

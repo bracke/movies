@@ -8,20 +8,27 @@ The [milestone review](MILESTONE_ACCEPTANCE.md) separates 91 historical results 
 criteria. All require current build review. See the [installation](INSTALL_ACCEPTANCE.md) and
 [playback](PLAYBACK_ACCEPTANCE.md) records for the remaining measurements.
 
-## Movie tabs
+## Movie tab verification
 
-The window now supports eight independent movie queues and one recently closed tab in memory.
-Only the active tab owns the player. Switching stops output, releases the decoder and restores a
-still frame for seekable media. Space resumes playback. The tab strip supports mouse and accessibility
-actions, the Files shortcuts for opening, closing, reopening and cycling, and a translated context
-menu for closing other tabs or tabs to the right. History clear also discards the closed tab.
+Movies supports 64 open queues per window and 25 recently closed tabs. The strip handles
+reordering, dragging out to a new or existing window, middle-click close, scroll arrows,
+wheel navigation, path tooltips and targeted drops. The picker, queue and recent list can
+open a selection in a new tab. Tab commands appear in the palette and shortcut settings.
+The [session format](STATE_FORMAT.md#movie-tab-sessions) describes opt-in restoration.
 
-With the pinned dependencies all 19 AUnit groups, both fixture inventories, GNATdoc checks and the
-release checker self-test passed. Headless checks covered shortcuts, controls, narrow layouts and
-queue isolation. Playback tests verified restoration at 40 ms with history disabled.
-The first virtual desktop run exceeded the 80 ms transition limit at 116.94 ms. The full rerun
-passed with a 47.56 ms peak transition offset, 74 paired timestamps across 75 window frames,
-and 90.11% line coverage (4,593 of 5,097). These Linux results do not complete release acceptance.
+The local validation build and both headless probes passed. With pinned dependencies,
+all 20 AUnit groups, both fixture inventories, GNATdoc, the release checker self-test
+and the timeline proof passed. Linux live coverage reached 90.38% (5,367 of 5,938 lines).
+The virtual desktop run passed audio, Vulkan, multitrack and transition checks. It recorded
+34.69 ms peak transition offset and 74 paired timestamps in 75 frames with 7 ms peak offset.
+No checks were skipped in that run.
+
+On an isolated Linux desktop, detaching created a new Movies process and moving a tab between
+two existing KWin windows produced a matching acknowledgement. A restart restored two tabs.
+Closing one and exiting saved one open and one recently closed tab. Automated tests exercised
+external subtitle transfer, rejection of malformed input, missing sources and history opt-out.
+
+These results do not complete the sustained, installation or human playback acceptance checks.
 
 ## Public API documentation
 

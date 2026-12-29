@@ -22,6 +22,22 @@ package Movies.History is
    type Store is limited private;
    --  Stored path or revision token.
    subtype Name is Ada.Strings.Unbounded.Unbounded_String;
+   --  Bounded private documents shared by window and tab management.
+   --  @enum Workspace Saved queues, only with recording and restoration enabled.
+   --  @enum Location Window bounds and current transfer identifier.
+   --  @enum Offer A single outgoing tab.
+   type Tab_Document is (Workspace, Location, Offer);
+   --  Read a bounded document without following links.
+   --  @param Folder Private directory holding this document.
+   --  @param Kind Document to read.
+   --  @return Contents or an empty string when unavailable.
+   function Fetch (Folder : String; Kind : Tab_Document) return Name;
+   --  Replace a document under its writer lock or remove it when empty.
+   --  @param Item Owner of the directory.
+   --  @param Kind Document to publish.
+   --  @param Data Contents to save.
+   --  @return True on successful publication or deletion.
+   function Publish (Item : Store; Kind : Tab_Document; Data : Name) return Boolean;
    --  Locate the private application state directory.
    --  @return Private application directory or empty if unavailable.
    function Directory return String;

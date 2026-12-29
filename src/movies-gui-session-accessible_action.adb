@@ -55,14 +55,17 @@ begin
       end if;
    elsif Activate and Item.Node > Button_Count + 1 and Show_Tabs (UI) then
       declare
-         Size : constant Positive := Tab_Width (Model.Status, Width);
+         L : constant Strip_Layout := Strip_At (Model.Status, UI, Width);
          X : constant Natural := Visible (Item.Node).X;
       begin
          if Item.Node = Visible.Last_Index then
             Send (New_Tab);
          else
-            Send ((if Tab_Close (Size, X mod Size) then Close_Tab else Select_Tab),
-                  Target => Videolib.Tick (Tab_At (Model.Status, Width, X)));
+            if Tab_At (L, X) = 0 then
+               UI.First_Tab := L.First + (if X = 0 then -1 else 1);
+            else
+               Send ((if Tab_Close (L, X) then Close_Tab else Select_Tab), Target => Videolib.Tick (Tab_At (L, X)));
+            end if;
          end if;
       end;
    elsif Item.Node in 1 .. Button_Count then

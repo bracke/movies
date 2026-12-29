@@ -50,7 +50,12 @@ begin
             end;
          end if;
       end if;
-      if UI.Panel = Information and E.Primary and Key = K.C then
+      if UI.Panel in Playlist | Recents and then E.Primary and then Key = K.Enter
+        and then UI.Rows (UI.Cursor).Kind /= Quit
+      then
+         Open_Row_Tab (UI.Rows.Element (UI.Cursor).Target);
+         return;
+      elsif UI.Panel = Information and E.Primary and Key = K.C then
          if not Headless then
             W.Clipboard.Set (Win, To_String (UI.Rows (UI.Cursor).Name));
          end if;

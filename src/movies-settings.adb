@@ -62,11 +62,12 @@ package body Movies.Settings is
    end Parse;
 
    function Allowed (Key : Keys.Key; Mods : Modifiers := 0) return Boolean is
-     (Key in Keys.Space .. Keys.Grave_Accent | Keys.Delete .. Keys.Key_End | Keys.F2 | Keys.F4 .. Keys.F12
+     ((Key in Keys.Space .. Keys.Grave_Accent | Keys.Delete .. Keys.Key_End | Keys.F2 | Keys.F4 .. Keys.F12
+       or (Key = Keys.Tab and Mods not in 0 | 2))
       and then not (Key = Keys.F10 and Mods / 2 mod 2 = 1)
       and then not (Key in Keys.Left | Keys.Right and Mods in 1 | 2 | 8)
       and then not (Key in Keys.Page_Up | Keys.Page_Down and Mods in 1 | 8)
-      and then not (Key in Keys.P | Keys.S | Keys.T and Mods in 1 | 3 | 8 | 10));
+      and then not (Key in Keys.P | Keys.S and Mods in 1 | 3 | 8 | 10));
 
    procedure Bind (Item : in out Values; Map : Bindings; Mods : Masks := Default_Masks) is
       Seen : array (Keys.Key, Modifiers) of Boolean := [others => [others => False]];
@@ -143,7 +144,7 @@ package body Movies.Settings is
       Default_Speed => (1, 8, 1, True), Balance => (-100, 100, 5, False),
       Audio_Delay => (-500, 500, 10, False), Frame_Mib => (1, 8, 1, False),
       Subtitle_Kib => (64, 4_096, 64, False), Queue_Frames => (1, 32, 1, False),
-      Icon_Theme | Record_History | Clear_On_Save |
+      Icon_Theme | Restore_Tabs | Record_History | Clear_On_Save |
       Drop_Late | Preserve_Pitch | Autoplay | Auto_Captions | Capture_Captions => (0, 1, 1, True)];
 
    function Get (Item : Values; Key : Field) return Integer is (Item.Data (Key));
@@ -227,7 +228,7 @@ package body Movies.Settings is
             when Default_Rotation => return Integer'Image (N * 90) & "°";
             when Frame_Mib | Queue_Frames => return N'Image;
             when Subtitle_Kib => return N'Image & " KiB";
-            when Record_History | Clear_On_Save |
+            when Restore_Tabs | Record_History | Clear_On_Save |
               Drop_Late | Preserve_Pitch | Autoplay | Resume_Enabled | Auto_Captions | Capture_Captions =>
                return (case N is
                          when 0 => Text ("pref.off"),

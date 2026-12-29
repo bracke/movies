@@ -41,6 +41,12 @@ package Movies.Commands is
    --  @enum Close_Tab Close a tab by index or the active tab.
    --  @enum Reopen_Tab Restore the last closed tab.
    --  @enum Close_Others Keep only the selected tab.
+   --  @enum Reorder_Tab Move the given tab to a new index.
+   --  @enum Open_Tab Open a path in a new tab or a specified existing tab.
+   --  @enum Export_Tab Prepare a transfer to another window.
+   --  @enum Restore_Session Load the saved window on an empty launch.
+   --  @enum Import_Tab Accept serialized tab state.
+   --  @enum Finish_Move Remove the transferred tab after acknowledgement.
    --  @enum Close_Right Close tabs after the selected tab.
    --  @enum Close_Media Unload the source.
    --  @enum Quit Shut down the controller.
@@ -78,7 +84,8 @@ package Movies.Commands is
    --  @enum Open_Subtitle Read an explicitly selected text file.
    --  @enum Save_Screenshot Request PNG export.
    type Action is
-     (New_Tab, Select_Tab, Close_Tab, Reopen_Tab, Close_Others, Close_Right,
+     (New_Tab, Select_Tab, Close_Tab, Reopen_Tab, Close_Others, Reorder_Tab, Open_Tab,
+      Export_Tab, Restore_Session, Import_Tab, Finish_Move, Close_Right,
       Open_Files, Close_Media, Quit, Play, Pause, Toggle_Play, Stop, Seek_To, Seek_By,
       Previous_Item, Next_Item, Select_Item, Queue_Add, Queue_Remove, Move_Up, Move_Down, Set_Repeat,
       Toggle_History, Clear_History, Open_Recent, Step_Forward, Step_Backward,
@@ -116,13 +123,13 @@ package Movies.Commands is
    --  @return Best matching index, the default, the first available or zero.
    function Choose (List : Selection; Wanted : Settings.Language) return Natural;
    --  Maximum number of independent queues per window.
-   Max_Tabs : constant := 8;
-   --  Window titles indexed in tab order.
+   Max_Tabs : constant := 64;
+   --  Current source paths indexed in tab order.
    type Tab_Names is array (1 .. Max_Tabs) of Unbounded_String;
    --  Tab strip published with each playback update.
    --  @field Active Current one-based tab index.
    --  @field Count Number of open tabs.
-   --  @field Names Titles in display order.
+   --  @field Names Source paths in display order.
    --  @field Reopen Whether a recently closed tab is available.
    type Tab_State is record
       Active, Count : Positive range 1 .. Max_Tabs := 1;
@@ -210,6 +217,7 @@ package Movies.Commands is
    --  @field Start_Paused Prepare without autoplay.
    --  @field Source Session and generation at dispatch.
    --  @field Prefs Proposed settings.
+   --  @field Origin Source tab index for reordering.
    type Command is record
       Kind : Action := Quit;
       Target : Videolib.Tick := 0;
@@ -217,6 +225,7 @@ package Movies.Commands is
       Start_Paused : Boolean := False;
       Source : Stamp;
       Prefs : Settings.Values;
+      Origin : Natural range 0 .. Max_Tabs := 0;
    end record;
 
    --  Insert a valid chapter into the ordered list.

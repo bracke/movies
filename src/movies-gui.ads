@@ -20,8 +20,10 @@ package Movies.GUI is
    --  @param Hold Prepare the first frame without starting sound.
    --  @param Live Run the live device, readback and resize checks at an initial 480 by 320 logical pixels.
    --  @param Allow_Resume Apply matching saved positions on open.
+   --  @param Incoming Local transfer identifier for a detached tab.
    --  @return Pass on success, Fail on a failed probe or Skip if the window system cannot start.
-   function Run (Paths : Files.Vector; Hold, Live, Allow_Resume : Boolean) return Outcome;
+   function Run (Paths : Files.Vector; Hold, Live, Allow_Resume : Boolean;
+                 Incoming : String := "") return Outcome;
    --  Run a fixed-size 25 fps synthetic audiovisual fixture through the real presenter.
    --  @param Path A local file from soak_fixture.
    --  @param Frames Expected number of 40 ms frames, 75 for the short fixture or 45,000 for the sustained run.

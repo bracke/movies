@@ -302,6 +302,28 @@ begin
    begin
       Send (Step_Forward);
       Wait_Position (Previous.Id.Generation + 1, 40_000_000);
+      declare
+         Other : aliased Channel;
+         Receiver : Controller (Other'Access, null, False);
+      begin
+         Bus.Send ((Kind => Export_Tab, Target => 1, Path => To_Unbounded_String ("tabs"),
+                    Source => Bus.Current.Status.Id, others => <>), OK);
+         for I in 1 .. 500 loop
+            exit when Length (Bus.Current.Parcel) > 0;
+            delay 0.002;
+         end loop;
+         Other.Send ((Kind => Import_Tab, Path => Bus.Current.Parcel, others => <>), OK);
+         for I in 1 .. 500 loop
+            exit when Other.Current.Receipt = "tabs";
+            delay 0.002;
+         end loop;
+         Assert (Other.Current.Receipt = "tabs" and Other.Current.Status.External_Captions, "transfer captions");
+         Other.Send ((Kind => Quit, others => <>), OK);
+      exception
+         when others =>  --  AQ: audited exception boundary, join peer before propagating
+            Other.Send ((Kind => Quit, others => <>), OK);
+            raise;
+      end;
       Send (New_Tab);
       Wait_For (Empty, 0);
       Assert (Bus.Current.Status.Tabs.Active = 2 and Bus.Queue.Is_Empty, "independent empty queue");

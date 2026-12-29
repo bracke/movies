@@ -22,6 +22,30 @@ procedure Load_Settings (Item : in out Store; Data : String) is
          end if;
       end loop;
    end Upgrade_Shortcuts;
+   --  Older settings may already use a newly introduced tab chord. Keep the
+   --  user's assignment and choose an unused chord for the new command.
+   procedure Add_Tab_Chords is
+      use type Settings.Keys.Key;
+      use type Settings.Shortcut;
+      function Free (Key : Settings.Keys.Key; M : Settings.Modifiers; C : Settings.Shortcut) return Boolean is
+        (for all Other in Settings.Shortcut => Other = C or else Map (Other) /= Key or else Mods (Other) /= M);
+   begin
+      for C in Settings.Create_Tab .. Settings.Open_New loop
+         if not D.Has (D.Root, "key_" & Ada.Characters.Handling.To_Lower (C'Image))
+           and then not Free (Map (C), Mods (C), C)
+         then
+            Find : for M in 5 .. 15 loop
+               for Key in Settings.Keys.A .. Settings.Keys.Z loop
+                  if Settings.Allowed (Key, M) and then Free (Key, M, C) then
+                     Map (C) := Key;
+                     Mods (C) := M;
+                     exit Find;
+                  end if;
+               end loop;
+            end loop Find;
+         end if;
+      end loop;
+   end Add_Tab_Chords;
 begin
    Tomllib.Parsers.Parse (Data, D, E, (Max_Depth => 4, Max_Length => 1_048_576));
    if not Tomllib.Errors.Failed (E) and then D.As_Integer (D.Find ("schema")) = 1 then
@@ -67,6 +91,7 @@ begin
          Mods (Settings.Settings_Panel) := 0;
          Upgrade_Shortcuts;
       end if;
+      Add_Tab_Chords;
       Settings.Bind (P.Display, Map, Mods);
       Item.Remember := D.As_Boolean (D.Find ("remember"));
       Item.Prefs := P;

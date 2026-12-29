@@ -36,6 +36,8 @@ with Guikit.Palette;
 with Guikit.Utf8;
 with Guikit.Vulkan;
 with Hostkit.Host;
+with Hostkit.Process;
+with Hostkit.Private_Paths;
 
 with Movies.Commands; use Movies.Commands;
 with Movies.Localization; use Movies.Localization;
@@ -111,6 +113,9 @@ package body Movies.GUI is
    function Layout (P : Popup_State; Width, Height : Positive) return Popup_Layout is separate;
    type Marks is array (1 .. 1_025) of Boolean;
    type Controls is record
+      First_Tab, Press_Tab, Hover_Tab, Drag_Tab : Natural := 0;
+      Press_X, Press_Y : Integer := 0;
+      Open_Separately : Boolean := False;
       Marked : Marks := [others => False];
       Anchor, Mark_Count : Natural := 0;
       Scale : Positive := 100;
@@ -147,7 +152,7 @@ package body Movies.GUI is
       Key : K.Key := K.Unknown;
       Shift, Primary, Alt, Control, Super : Boolean := False;
       Code : Natural := 0;
-      Right_Click, Motion : Boolean := False;
+      Middle_Click, Right_Click, Motion : Boolean := False;
       Click : Boolean := False;
       Pressed : Boolean := False;
       X, Y : Float := 0.0;
@@ -228,10 +233,12 @@ package body Movies.GUI is
       X, Y : Glfw.Input.Mouse.Coordinate;
    begin
       if Button = Glfw.Input.Mouse.Left_Button or else
-        (Button = Glfw.Input.Mouse.Right_Button and State = Glfw.Input.Pressed)
+        (Button in Glfw.Input.Mouse.Right_Button | Glfw.Input.Mouse.Middle_Button
+         and State = Glfw.Input.Pressed)
       then
          Object.Get_Cursor_Pos (X, Y);
          Push (Object, (Click => True, Primary => Mods.Control or Mods.Super, Shift => Mods.Shift,
+                        Middle_Click => Button = Glfw.Input.Mouse.Middle_Button,
                         Right_Click => Button = Glfw.Input.Mouse.Right_Button,
                         Pressed => State = Glfw.Input.Pressed,
                         X => Float (X), Y => Float (Y), others => <>));
@@ -259,9 +266,12 @@ package body Movies.GUI is
 
    overriding procedure Mouse_Scrolled (Object : not null access Window; X, Y : Glfw.Input.Mouse.Scroll_Offset) is
       pragma Unreferenced (X);
+      A, B : Glfw.Input.Mouse.Coordinate;
    begin
+      Object.Get_Cursor_Pos (A, B);
       if Float (Y) /= 0.0 then
-         Push (Object, (Wheel => (if Float (Y) < 0.0 then 3 else -3), others => <>));
+         Push (Object, (Wheel => (if Float (Y) < 0.0 then 3 else -3),
+                        X => Float (A), Y => Float (B), others => <>));
       end if;
    end Mouse_Scrolled;
 
@@ -340,14 +350,28 @@ package body Movies.GUI is
    function Show_Tabs (UI : Controls) return Boolean is
      (not UI.Fullscreen and not UI.Hidden and UI.Input = None and UI.Rows.Is_Empty
       and not UI.Editing and not UI.Dragging and Length (UI.Confirmation) = 0);
-   function Tab_Width (S : Snapshot; Width : Positive) return Positive is
-     (Positive'Min (212, (Width - 32) / S.Tabs.Count));
+   type Strip_Layout is record
+      First, Last, Size : Positive;
+      Left, Plus : Natural;
+   end record;
+   function Strip_At (S : Snapshot; UI : Controls; Width : Positive) return Strip_Layout is
+      Edge : constant Natural := (if S.Tabs.Count * 114 + 32 > Width then 28 else 0);
+      Space : constant Positive := Width - 32 - 2 * Edge;
+      Count : constant Positive := Positive'Min (S.Tabs.Count, Positive'Max (1, Space / 114));
+      First : constant Positive := Positive'Min
+        (S.Tabs.Count - Count + 1, (if UI.First_Tab /= 0 then UI.First_Tab
+                                    else Integer'Max (1, S.Tabs.Active - Count + 1)));
+      Size : constant Positive := Positive'Min (212, Space / Count);
+   begin
+      return (First, First + Count - 1, Size, Edge, Edge + Size * Count);
+   end Strip_At;
    function Tab_Title (S : Snapshot; I : Positive) return String is
-     (if Length (S.Tabs.Names (I)) = 0 then Text ("tab.empty") else To_String (S.Tabs.Names (I)));
-   function Tab_At (S : Snapshot; Width : Positive; X : Natural) return Positive is
-     (Positive'Min (S.Tabs.Count + 1, 1 + X / Tab_Width (S, Width)));
-   function Tab_Close (Size : Positive; Offset : Natural) return Boolean is
-     (Size >= 76 and Offset >= Size - 24);
+     (if Length (S.Tabs.Names (I)) = 0 then Text ("tab.empty")
+      else Ada.Directories.Simple_Name (To_String (S.Tabs.Names (I))));
+   function Tab_At (L : Strip_Layout; X : Integer) return Natural is
+     (if X in L.Left .. L.Plus - 1 then L.First + (X - L.Left) / L.Size else 0);
+   function Tab_Close (L : Strip_Layout; X : Integer) return Boolean is
+     ((X - L.Left) mod L.Size >= L.Size - 24);
 
    function Can_Run (S : Snapshot; Item : Settings.Shortcut) return Boolean is separate;
    function Keys (B : Button) return K.Key is
@@ -444,7 +468,8 @@ package body Movies.GUI is
 
 
    function Session
-     (Paths : Files.Vector; Hold, Live, Allow_Resume, Headless : Boolean; Frames : Natural := 0)
+     (Paths : Files.Vector; Hold, Live, Allow_Resume, Headless : Boolean; Frames : Natural := 0;
+      Incoming : String := ""; Sandbox : String := "")
       return Outcome is separate;
 
    function Measure (Path : String; Frames : Positive) return Outcome is
@@ -461,6 +486,22 @@ package body Movies.GUI is
       return Session (Paths, Hold => True, Live => False, Allow_Resume => False, Headless => True);
    end Probe;
 
-   function Run (Paths : Files.Vector; Hold, Live, Allow_Resume : Boolean) return Outcome is
-     (Session (Paths, Hold, Live, Allow_Resume, Headless => False));
+   function Run (Paths : Files.Vector; Hold, Live, Allow_Resume : Boolean;
+                 Incoming : String := "") return Outcome is
+      use type Hostkit.Fs.Delete_Tree_Outcome;
+   begin
+      if not Live then
+         return Session (Paths, Hold, False, Allow_Resume, Headless => False, Incoming => Incoming);
+      end if;
+      declare
+         Sandbox : constant String := Hostkit.Fs.Create_Temporary_Directory ("movies-live");
+         Result : Outcome;
+      begin
+         if Sandbox = "" then
+            return Fail;
+         end if;
+         Result := Session (Paths, Hold, True, Allow_Resume, Headless => False, Sandbox => Sandbox);
+         return (if Hostkit.Fs.Delete_Tree_No_Follow (Sandbox) = Hostkit.Fs.Tree_Deleted then Result else Fail);
+      end;
+   end Run;
 end Movies.GUI;

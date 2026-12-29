@@ -25,23 +25,25 @@ function Popup_Input return Boolean is
       end loop;
    end Move;
    procedure Open_Tabs is
-      I : constant Positive := Tab_At (S, Width, Natural'Max (0, A));
+      I : constant Natural := Tab_At (Strip_At (S, UI, Width), A);
       procedure Add (Kind : Action; Name, Hint : String) is
       begin
          P.Items.Append (Search.Item'
            (Id => Action'Pos (Kind), Label => To_Unbounded_String (Text (Name)),
             Shortcut => To_Unbounded_String (Hint),
-            Enabled => Enabled (S, (Kind => Kind, Source => S.Id, Target => P.Occurrence, others => <>)),
+            Enabled => (if Kind = Export_Tab then Can_Run (S, Settings.Detach_Tab)
+                        else Enabled (S, (Kind => Kind, Source => S.Id, Target => P.Occurrence, others => <>))),
             others => <>));
       end Add;
    begin
       Open (Tab_Menu);
-      P.Occurrence := Videolib.Tick (if I <= S.Tabs.Count then I else S.Tabs.Active);
-      Add (New_Tab, "tab.new", "Ctrl+T");
-      Add (Reopen_Tab, "tab.reopen", "Ctrl+Shift+T");
+      P.Occurrence := Videolib.Tick (if I > 0 then I else S.Tabs.Active);
+      Add (New_Tab, "tab.new", Settings.Binding (S.Prefs, Settings.Create_Tab));
+      Add (Reopen_Tab, "tab.reopen", Settings.Binding (S.Prefs, Settings.Restore_Tab));
       Add (Close_Tab, "tab.close", Settings.Binding (S.Prefs, Settings.Close_File));
-      Add (Close_Others, "tab.others", "");
-      Add (Close_Right, "tab.right", "");
+      Add (Close_Others, "tab.others", Settings.Binding (S.Prefs, Settings.Other_Tabs));
+      Add (Close_Right, "tab.right", Settings.Binding (S.Prefs, Settings.Right_Tabs));
+      Add (Export_Tab, "shortcut.detach_tab", Settings.Binding (S.Prefs, Settings.Detach_Tab));
       Move (1, 1);
    end Open_Tabs;
    procedure Open_Row (I : Positive) is
@@ -71,6 +73,7 @@ function Popup_Input return Boolean is
          Add (K.Up, Settings.Caption (Settings.Earlier), "Ctrl+↑", I > 1);
          Add (K.Down, Settings.Caption (Settings.Later), "Ctrl+↓", I < UI.Rows.Last_Index);
          Add (K.Delete, Settings.Caption (Settings.Remove), "Delete", True);
+         Add (K.F20, Settings.Caption (Settings.Open_New), "Ctrl+Enter", Can_Run (S, Settings.Open_New));
       end if;
       Move (1, 1);
       --  Keep the clicked row readable while the context menu is open.
@@ -92,6 +95,9 @@ function Popup_Input return Boolean is
                            elsif B < 34 then File_Actions else Canvas),
          when others => (if Over in Tool then File_Actions else Transport));
 begin
+   if P.Kind = Closed and then Tab_Input (E) then
+      return True;
+   end if;
    if E.Wheel /= 0 then
       if P.Kind /= Closed and then not P.Items.Is_Empty then
          declare
@@ -247,7 +253,11 @@ begin
             when K.Enter =>
                if Enabled_At (P.Index) then
                   if P.Kind = Tab_Menu then
-                     Send (Action'Val (P.Items (P.Index).Id), Target => P.Occurrence);
+                     if Action'Val (P.Items (P.Index).Id) = Export_Tab then
+                        Detach (Positive (P.Occurrence));
+                     else
+                        Send (Action'Val (P.Items (P.Index).Id), Target => P.Occurrence);
+                     end if;
                      P.Kind := Closed;
                      return True;
                   end if;
@@ -272,6 +282,10 @@ begin
                      if not UI.Busy then
                         UI.Rows.Clear;
                      end if;
+                     return True;
+                  elsif P.Kind = Queue_Row and Key = K.F20 then
+                     P.Kind := Closed;
+                     Open_Row_Tab (P.Occurrence);
                      return True;
                   elsif P.Kind = Queue_Row then
                      Send ((case Key is

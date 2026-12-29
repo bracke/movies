@@ -42,21 +42,23 @@ package Movies.Settings is
    --  @enum Queue_Frames Decoded queue limit from 1 to 32 frames.
    --  @enum Drop_Late Skip late pictures to catch up with audio.
    --  @enum Icon_Theme Basic or high-contrast toolbar artwork.
+   --  @enum Restore_Tabs Restore queues when starting without files and history is enabled.
    --  @enum Record_History Consent draft, committed to the remember preference.
    --  @enum Clear_On_Save One-time deletion request, discarded on cancel.
    type Field is
      (Theme, Zoom, Backdrop, Font, Size, Ink, Box, Delay_Ms, Seek_Seconds, Recent_Limit, Remaining, Resume_Enabled,
       Hide_Seconds, Audio_Language, Text_Language, Auto_Captions, Capture_Captions, Autoplay, Default_Repeat,
       Retention_Days, Interface_Scale, Locale, Default_Speed, Default_Rotation, Balance, Audio_Delay,
-      Preserve_Pitch, Frame_Mib, Subtitle_Kib, Queue_Frames, Drop_Late, Icon_Theme, Record_History, Clear_On_Save);
+      Preserve_Pitch, Frame_Mib, Subtitle_Kib, Queue_Frames, Drop_Late, Icon_Theme, Restore_Tabs,
+      Record_History, Clear_On_Save);
    --  Numeric options serialized in the settings document.
-   subtype Stored_Field is Field range Theme .. Icon_Theme;
+   subtype Stored_Field is Field range Theme .. Restore_Tabs;
    --  Choose between a toggle and a multi-value setting control.
    --  @param Key Settings row.
    --  @return True for binary switch controls.
    function Is_Switch (Key : Field) return Boolean is
      (Key in Resume_Enabled | Auto_Captions | Capture_Captions | Autoplay | Preserve_Pitch | Drop_Late |
-        Record_History | Clear_On_Save);
+        Restore_Tabs | Record_History | Clear_On_Save);
    --  Selectable playback speeds in quarters.
    Speeds : constant array (1 .. 8) of Positive := [1, 2, 3, 4, 5, 6, 8, 16];
    --  Format a playback speed.
@@ -116,6 +118,14 @@ package Movies.Settings is
    --  @enum History Toggle viewing history.
    --  @enum Erase Clear saved positions.
    --  @enum Settings_Panel Edit player preferences.
+   --  @enum Create_Tab Add an empty movie tab.
+   --  @enum Restore_Tab Reopen the last closed tab.
+   --  @enum Tab_Next Switch to the following tab.
+   --  @enum Tab_Previous Switch to the preceding tab.
+   --  @enum Other_Tabs Close all except the current tab.
+   --  @enum Right_Tabs Close tabs following the current tab.
+   --  @enum Detach_Tab Move the current tab to a new window.
+   --  @enum Open_New Browse for a movie in a new tab.
    type Shortcut is
      (Open_File, Add_File, Recent, Close_File, Capture, Exit_App,
       Toggle, Halt, Previous, Following, Back, Forward,
@@ -123,7 +133,8 @@ package Movies.Settings is
       Video_Track, Zoom_Mode, Turn, Fullscreen, Audio_Track, Output,
       Mute, Quieter, Louder, Captions, Text_Track, Load_Text,
       Inspector, Queue, Earlier, Later, Remove, Theme_Mode,
-      History, Erase, Settings_Panel);
+      History, Erase, Settings_Panel, Create_Tab, Restore_Tab, Tab_Next, Tab_Previous,
+      Other_Tabs, Right_Tabs, Detach_Tab, Open_New);
    --  Physical keys indexed by command.
    type Bindings is array (Shortcut) of Keys.Key;
    --  Unique internal dispatch keys shared by toolbar, palette and keyboard commands.
@@ -166,11 +177,15 @@ package Movies.Settings is
       Theme_Mode => Keys.T,
       History => Keys.H,
       Erase => Keys.C,
-      Settings_Panel => Keys.F2];
+      Settings_Panel => Keys.F2,
+      Create_Tab => Keys.F13, Restore_Tab => Keys.F14, Tab_Next => Keys.F15, Tab_Previous => Keys.F16,
+      Other_Tabs => Keys.F17, Right_Tabs => Keys.F18, Detach_Tab => Keys.F19, Open_New => Keys.F20];
    --  Initial physical keys for a new profile.
    Defaults : constant Bindings :=
      [Command_Keys with delta Theme_Mode => Keys.F7, Inspector => Keys.Key_4,
-      Fullscreen => Keys.F11, Settings_Panel => Keys.Comma];
+      Fullscreen => Keys.F11, Settings_Panel => Keys.Comma, Create_Tab | Restore_Tab => Keys.T,
+      Tab_Next | Tab_Previous => Keys.Tab, Other_Tabs => Keys.W, Right_Tabs => Keys.R,
+      Detach_Tab => Keys.N, Open_New => Keys.O];
    --  Last windowed dimensions.
    --  @field Width Logical width.
    --  @field Height Logical height.
@@ -210,7 +225,9 @@ package Movies.Settings is
    --  One mask per shortcut.
    type Masks is array (Shortcut) of Modifiers;
    --  Files uses Control for the settings pane, information pane and close command.
-   Default_Masks : constant Masks := [Settings_Panel | Inspector | Close_File => 1, others => 0];
+   Default_Masks : constant Masks :=
+     [Settings_Panel | Inspector | Close_File | Create_Tab | Tab_Next => 1,
+      Tab_Previous | Restore_Tab | Open_New | Detach_Tab => 3, Other_Tabs | Right_Tabs => 5, others => 0];
    --  Read shortcut modifiers.
    --  @param Item Current options.
    --  @return Modifier masks in command order.

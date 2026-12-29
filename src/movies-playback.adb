@@ -1,3 +1,5 @@
+with Movies.Local_Path;
+with Ada.Directories;
 with Movies.History;
 with Movies.Settings;
 with Videolib.Subtitles.Drawing;

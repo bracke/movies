@@ -28,7 +28,7 @@ procedure Transition_Probe is
       Start : constant Ada.Real_Time.Time := Clock;
       Feedback : Boolean := False;
    begin
-      Bus.Send ((Kind, Value, To_Unbounded_String (Clip), False, Bus.Current.Status.Id, Draft), OK);
+      Bus.Send ((Kind, Value, To_Unbounded_String (Clip), False, Bus.Current.Status.Id, Draft, 0), OK);
       Check (OK, Kind'Image);
       if Kind not in Open_Files | Next_Subtitle | Set_Repeat then
          Generation := Generation + 1;

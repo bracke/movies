@@ -28,7 +28,8 @@ begin
    case P.Kind is
       when Closed | Queue_Row | Inspector_Row | Tab_Menu => return;
       when Palette => Group (Shortcut'First, Shortcut'Last);
-      when File_Actions => Group (Open_File, Capture); Include (Queue);
+      when File_Actions =>
+         Group (Open_File, Capture); Include (Queue); Include (Create_Tab); Include (Open_New); Include (Restore_Tab);
       when Queue_Actions =>
          Include (Queue); Include (Add_File); Group (Settings.Previous, Settings.Following);
          Group (Earlier, Remove); Include (Settings.Repeat_Mode);

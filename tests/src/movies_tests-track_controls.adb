@@ -17,7 +17,7 @@ begin
       Worker : Controller (Bus'Access, Folder'Access, False);
       procedure Send (Kind : Action; Target : Videolib.Tick := 0) is
       begin
-         Bus.Send ((Kind, Target, To_Unbounded_String (Clip), False, Bus.Current.Status.Id, Draft), OK);
+         Bus.Send ((Kind, Target, To_Unbounded_String (Clip), False, Bus.Current.Status.Id, Draft, 0), OK);
          Assert (OK, Kind'Image);
       end Send;
       procedure Wait_For (Kind : Action) is
@@ -144,7 +144,7 @@ begin
          Initial : View;
          procedure Post (Kind : Action; Target : Videolib.Tick := 0) is
          begin
-            Bus.Send ((Kind, Target, To_Unbounded_String (Bars), False, Bus.Current.Status.Id, Draft), OK);
+            Bus.Send ((Kind, Target, To_Unbounded_String (Bars), False, Bus.Current.Status.Id, Draft, 0), OK);
             Assert (OK, Kind'Image);
          end Post;
          procedure Await_Frame (State : Phase; After_Seek : Boolean := False) is

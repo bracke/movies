@@ -174,14 +174,15 @@ begin
       Width => Width, Height => 22, others => <>));
    if Show_Tabs (UI) then
       declare
-         Size : constant Positive := Tab_Width (S, Width);
+         L : constant Strip_Layout := Strip_At (S, UI, Width);
+         Size : constant Positive := L.Size;
          Close : constant Natural := (if Size >= 76 then 24 else 0);
-         X : Natural := 0;
+         X : Natural := L.Left;
       begin
-         for I in 1 .. S.Tabs.Count loop
+         for I in L.First .. L.Last loop
             List.Append (D.Accessibility_Node'
               (Role => D.Role_Button, Name => To_Unbounded_String (Tab_Title (S, I)),
-               Selected => I = S.Tabs.Active, Enabled => not S.Exporting,
+               Description => S.Tabs.Names (I), Selected => I = S.Tabs.Active, Enabled => not S.Exporting,
                X => X, Y => 34, Width => Size - Close, Height => Tab_Height, others => <>));
             X := X + Size;
             if Close > 0 then
@@ -192,6 +193,15 @@ begin
                   X => X - Close, Y => 34, Width => Close, Height => Tab_Height, others => <>));
             end if;
          end loop;
+         if L.Left > 0 then
+            for Back in Boolean loop
+               List.Append (D.Accessibility_Node'
+                 (Role => D.Role_Button, Name => To_Unbounded_String (Text (if Back then "tab.back" else "tab.on")),
+                  Enabled => (if Back then L.First > 1 else L.Last < S.Tabs.Count),
+                  X => (if Back then 0 else Width - L.Left), Y => 34, Width => L.Left, Height => Tab_Height,
+                  others => <>));
+            end loop;
+         end if;
          List.Append (D.Accessibility_Node'
            (Role => D.Role_Button, Name => To_Unbounded_String (Text ("tab.new")),
             Enabled => Enabled (S, (Kind => New_Tab, Source => S.Id, others => <>)),

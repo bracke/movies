@@ -7,6 +7,22 @@ procedure Dispatch (E : Event) is
    Bound : Boolean := False;
    S : Snapshot renames Model.Status;
    X, Y : Glfw.Size;
+   procedure Open_Row_Tab (Id : Videolib.Tick) is
+   begin
+      if not Can_Run (S, Settings.Open_New) then
+         return;
+      elsif UI.Panel = Recents then
+         Send (Open_Tab, To_String (UI.Rows (UI.Cursor).Name));
+      else
+         for Item of Bus.Queue loop
+            if Videolib.Tick (Item.Id) = Id then
+               Send (Open_Tab, To_String (Item.Path));
+               exit;
+            end if;
+         end loop;
+      end if;
+      UI.Rows.Clear;
+   end Open_Row_Tab;
    function Popup_Input return Boolean is separate;
    procedure Full_Screen (Toggle : Boolean) is
    begin
@@ -71,6 +87,8 @@ procedure Dispatch (E : Event) is
          UI.Busy := True;
          return;
       end if;
+      Batch_New := UI.Open_Separately;
+      UI.Open_Separately := False;
       Append_Only := UI.Input = Additional;
       Pending.Move (Batch);
       Next := 1;
@@ -166,17 +184,11 @@ begin
    if Popup_Input then
       return;
    end if;
-   if UI.Rows.Is_Empty and not UI.Editing and UI.Input = None and not UI.Dragging and Mods in 1 | 3 | 8 | 10 then
-      if Key = K.T then
-         Send (if E.Shift then Reopen_Tab else New_Tab);
-         return;
-      elsif Key = K.Tab or (not E.Shift and Key in K.Page_Up | K.Page_Down) then
-         declare
-            Step : constant Integer := (if Key = K.Page_Up or E.Shift then -1 else 1);
-         begin
-            Send (Select_Tab, Target => Videolib.Tick (1 + (S.Tabs.Active - 1 + Step) mod S.Tabs.Count));
-         end;
-         return;
+   if UI.Rows.Is_Empty and not UI.Editing and UI.Input = None and not UI.Dragging then
+      if Key in K.Page_Up | K.Page_Down and Mods in 1 | 8 then
+         Key := (if Key = K.Page_Up then K.F16 else K.F15);
+      elsif Key = K.Tab and Mods not in 0 | 2 then
+         Key := Settings.Resolve (S.Prefs, Key, Mods);
       end if;
    end if;
    if Dialog (UI) and E.Click and not E.Pressed then
@@ -269,18 +281,6 @@ begin
                UI.Target := (others => <>);
             end if;
             return;
-         elsif Show_Tabs (UI) and B in 34 .. 33 + Tab_Height then
-            declare
-               I : constant Positive := Tab_At (S, Width, A);
-               Size : constant Positive := Tab_Width (S, Width);
-            begin
-               if I <= S.Tabs.Count then
-                  Send ((if Tab_Close (Size, A mod Size) then Close_Tab else Select_Tab), Target => Videolib.Tick (I));
-               elsif A < S.Tabs.Count * Size + 32 then
-                  Send (New_Tab);
-               end if;
-            end;
-            return;
          elsif B in 0 .. 33 or B >= Height - 38 then
             declare
                Item : constant Button := Hit (A, B, Width, Height);
@@ -335,7 +335,19 @@ begin
    end if;
    case Key is
       when K.Q => Done := True;
-      when K.O | K.P | K.L | K.A =>
+      when K.F13 => Send (New_Tab);
+      when K.F14 => Send (Reopen_Tab);
+      when K.F15 | K.F16 =>
+         declare
+            Step : constant Integer := (if Key = K.F16 then -1 else 1);
+         begin
+            Send (Select_Tab, Target => Videolib.Tick (1 + (S.Tabs.Active - 1 + Step) mod S.Tabs.Count));
+         end;
+      when K.F17 | K.F18 =>
+         Send ((if Key = K.F17 then Close_Others else Close_Right), Target => Videolib.Tick (S.Tabs.Active));
+      when K.F19 => Detach (S.Tabs.Active);
+      when K.O | K.P | K.L | K.A | K.F20 =>
+         UI.Open_Separately := Key = K.F20;
          if Key = K.P then
             if not S.Has_Frame or S.Exporting then
                return;
@@ -343,7 +355,7 @@ begin
             Captured := Screenshot (Model);
             Captured_Id := S.Id;
          end if;
-         UI.Input := (case Key is when K.O => File_Name, when K.P => PNG_Name,
+         UI.Input := (case Key is when K.O | K.F20 => File_Name, when K.P => PNG_Name,
                       when K.A => Additional, when others => Subtitle_Name);
          Browse;
          Ignore_Char := not E.Click and not E.Primary and E.Key /= K.Enter

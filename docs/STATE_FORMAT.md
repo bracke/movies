@@ -26,6 +26,7 @@ settings.toml is limited to 1 MiB and nesting depth four. The first two keys are
     delay_ms = 0
     remaining = 0
     resume_enabled = 1
+    restore_tabs = 0
     hide_seconds = 3
     audio_language = 0
     text_language = 0
@@ -56,6 +57,7 @@ Ctrl+, edits these choices in the player. The following lists give integer codes
 | default_rotation | clockwise quarter turns, 0–3 |
 | balance | −100 left through 100 right |
 | audio_delay | −500 to 500 ms |
+| restore_tabs | 0 off, 1 restore queues when recording is enabled |
 | preserve_pitch, drop_late | 0 off, 1 on |
 | frame_mib | 1–8 multiples of 1,048,576 pixels |
 | subtitle_kib | 64–4096 KiB |
@@ -81,7 +83,7 @@ Ctrl+, edits these choices in the player. The following lists give integer codes
 
 Volume is an integer from 0 to 100. Mute and remember are booleans. The recent limit is 1–50 entries. With history enabled, the application enforces both age and count on startup, configuration changes and new records. Enabling an age limit removes older entries without a save timestamp too. Disabling history suspends pruning. The seek interval is 1–600 seconds. Wrong types and out-of-range settings disable preference writes and restore safe defaults. Unknown keys are discarded when a valid document is rewritten.
 
-Shortcut assignments use optional string keys named `key_` followed by the lowercase Movies.Settings.Shortcut name. For example, `key_open_file = "E"` assigns E to Open. Each value is a GLFW key name with optional prefixes in the order `Ctrl+Shift+Alt+Super+`. For example `Ctrl+Alt+E` is a distinct binding from `E`. Printable keys, Delete, arrows, Page Up, Page Down, Home, End, F2 and F4–F12 are available. The complete map must be unique. A conflicting or reserved key prevents settings writes. F1, F3, focus traversal, dialog controls and modified screenshot and chapter shortcuts remain available. The keys for digits and comma can also be stored literally. When loading an older file without key_settings_panel, Movies upgrades unchanged defaults to the Files bindings if the destination chord is free. Explicit overrides take priority.
+Shortcut assignments use optional string keys named `key_` followed by the lowercase Movies.Settings.Shortcut name. For example, `key_open_file = "E"` assigns E to Open. Each value is a GLFW key name with optional prefixes in the order `Ctrl+Shift+Alt+Super+`. For example `Ctrl+Alt+E` is a distinct binding from `E`. Printable keys, Delete, arrows, Page Up, Page Down, Home, End, modified Tab, F2 and F4–F12 are available. The complete map must be unique. A conflicting or reserved key prevents settings writes. F1, F3, focus traversal, dialog controls and modified screenshot and chapter shortcuts remain available. The keys for digits and comma can also be stored literally. When loading an older file without key_settings_panel, Movies upgrades unchanged defaults to the Files bindings if the destination chord is free. Explicit overrides take priority. When a new tab default is already assigned, Movies selects a free chord for the new command.
 
 history.json is UTF-8. Its limit is 4 MiB and nesting depth five. A new list is empty.
 
@@ -91,8 +93,27 @@ Schema 1 accepts an optional second array named `resume`. The `recent` array hol
 
 The Settings switch for recording changes the existing `remember` boolean. Clear history on save is a one-time command. Neither control adds another persistent numeric key.
 
-The newest record comes first. Each record contains path (absolute path up to 4096 bytes), revision (opaque Hostkit identity and size/time fields up to 256 bytes) and ns (nonnegative integer, zero means start over). Optional numeric fields video, audio and subtitle carry container track IDs. Missing or zero IDs leave normal track selection in effect. Reopening checks each ID against supported tracks and never reloads an external subtitle file. The saved_at field is UTC seconds since 1970. During active playback, the worker checkpoints a published frame at most once per 30 seconds in addition to recording at replacement or orderly close. A saved position applies only to the same path and revision. Metadata alone cannot prove unchanged contents.
+The newest record comes first. Each record contains path (absolute path up to 4096 bytes), revision (opaque Hostkit identity and size/time fields up to 256 bytes) and ns (nonnegative integer, zero means start over). Optional numeric fields video, audio and subtitle carry container track IDs. Missing or zero IDs leave normal track selection in effect. Reopening from recent history checks each ID against supported tracks and never reloads an external subtitle file. The saved_at field is UTC seconds since 1970. During active playback, the worker checkpoints a published frame at most once per 30 seconds in addition to recording at replacement or orderly close. A saved position applies only to the same path and revision. Metadata alone cannot prove unchanged contents.
 
 A successful open with history enabled updates the recent list immediately. Opening paused keeps a matching resume position and track choices. The history writer alone updates the taskbar. KDE receives new accesses through Activity Manager under the movies desktop ID and controls its own ranking and retention. Clearing or turning off history requests removal for that ID across activities. Other desktops receive up to ten recent movies and their distinct folders. On Linux, Hostkit writes launcher actions in the user applications directory when a system launcher exists. These actions contain full paths. An existing user-authored launcher is preserved.
 
 History is opt-in. H changes recording and resume, C clears the records, and J opens a list of recent files. Turning history off retains prior records. Clear before disabling to erase them. A newer schema or malformed document inhibits writes to that document. To reset manually, close all instances, back up the directory and move the two documents aside. Screenshots are independent files.
+
+## Movie tab sessions
+
+Enable both `remember` and `restore_tabs` to save the history owner's window in `tabs.v1`.
+Movies restores that session on an empty launch unless `--no-resume` is set. Restored playback
+starts paused. Disabling either preference removes this file. Clearing history discards closed tabs
+and excludes the currently open movies from the next session save.
+
+The document uses UTF-8 lines terminated by LF. The first four lines contain `Movies 1`, the open
+tab count, the one-based active index and the number of recently closed tabs. Open queues come first,
+then closed queues from oldest to newest. A zero item count represents an empty tab. A nonempty
+queue includes the current index, source revision, position in nanoseconds, speed in quarter units,
+repeat mode, clockwise quarter turns and the selected video, audio and text track indices. An
+optional `external` marker introduces a subtitle path and its revision. Caption visibility comes
+next, followed by the queue's absolute paths in order. A restored source or subtitle must match
+its saved revision. Media and subtitle contents are never embedded. The size limit is 4 MiB.
+
+Window transfers use this format for a single queue, preceded by a transfer identifier. See
+[local media boundaries](SECURITY.md) for directory ownership, temporary files and cleanup.

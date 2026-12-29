@@ -16,6 +16,12 @@ begin
    case Item is
       when Settings.Open_File | Settings.Exit_App | Settings.Theme_Mode | Settings.Fullscreen |
            Settings.Zoom_Mode | Settings.History | Settings.Erase | Settings.Settings_Panel => return True;
+      when Settings.Create_Tab | Settings.Open_New => return Can (New_Tab);
+      when Settings.Restore_Tab => return Can (Reopen_Tab);
+      when Settings.Tab_Next | Settings.Tab_Previous => return S.Tabs.Count > 1 and not S.Exporting;
+      when Settings.Other_Tabs => return Can (Close_Others, Videolib.Tick (S.Tabs.Active));
+      when Settings.Right_Tabs => return Can (Close_Right, Videolib.Tick (S.Tabs.Active));
+      when Settings.Detach_Tab => return not S.Exporting and S.State /= Opening;
       when Settings.Close_File => return S.State = Opening or else Can (Close_Tab);
       when Settings.Capture => return S.Has_Frame and not S.Exporting;
       when Settings.Add_File => return S.Count < 1_000;

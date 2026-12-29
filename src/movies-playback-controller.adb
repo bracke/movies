@@ -48,6 +48,7 @@ task body Controller is
    --  An explicit still navigation takes priority over history, even after a privacy change.
    Resume_Point, Navigation_Point : Time;
    External_Script : V.Subtitles.Scripts.Script;
+   External_Path, External_Version : History.Name;
    Forget_Current : Boolean := False;
    Items : Queues.Vector;
    Next_Occurrence, Revision : Identity := 0;
@@ -78,11 +79,13 @@ task body Controller is
       Version : History.Name;
       Resume, Navigation : Time;
       Script : V.Subtitles.Scripts.Script;
+      Caption_Path, Caption_Version : History.Name;
       Text : V.Track_Id := V.No_Track;
-      Forget, Returning : Boolean := False;
+      Forget, Returning, Unloaded : Boolean := False;
    end record;
    Slots : array (1 .. Max_Tabs) of Parked;
-   Closed_Tab : Parked;
+   package Tab_Lists is new Ada.Containers.Vectors (Positive, Parked);
+   Closed_Tabs : Tab_Lists.Vector;
    Tabs : Tab_State;
    Restored : Boolean := False;
 
@@ -92,14 +95,17 @@ task body Controller is
          Slot.Resume := (others => <>);
          Slot.Forget := Slot.Forget or Erase;
       end loop;
-      Closed_Tab := (others => <>);
+      Closed_Tabs.Clear;
       Tabs.Reopen := False;
       S.Tabs := Tabs;
    end Forget_Tabs;
 
    procedure Describe_Queue is
    begin
-      Tabs.Names (Tabs.Active) := S.Title;
+      Model.Parcel := Null_Unbounded_String;
+      Tabs.Names (Tabs.Active) :=
+        (if S.Index > 0 then To_Unbounded_String (Ada.Directories.Full_Name (Name_At (S.Index)))
+         else Null_Unbounded_String);
       S.Tabs := Tabs;
       Revision := Revision + 1;
       S.Queue_Revision := Revision;
@@ -157,6 +163,8 @@ task body Controller is
       Resume_Point := (others => <>);
       Navigation_Point := (others => <>);
       External_Script := V.Subtitles.Scripts.Empty;
+      External_Path := Null_Unbounded_String;
+      External_Version := Null_Unbounded_String;
       S.External_Captions := False;
    end Reset_Presentation;
 
@@ -242,7 +250,8 @@ task body Controller is
 
    procedure Load (Path : String; Index : Natural; Hold : Boolean := False) is separate;
 
-   procedure External_Text (Path : String) is
+   procedure External_Text (Path : String; Attach : Boolean := True) is
+      Version : History.Name;
       package Sub renames V.Subtitles;
       Cues : Sub.Cue_Track;
       Format : Sub.Text_Format := Sub.SRT;
@@ -257,14 +266,26 @@ task body Controller is
          S.Error := V.Unsupported_Feature;
          return;
       end if;
+      Version := History.Revision (Path);
+      if not Attach and then (Length (Version) = 0 or else Version /= External_Version) then
+         S.Error := V.Unreadable;
+         return;
+      end if;
       Sub.Parse_File (Path, Format, Cues, S.Error, Bounds => Media.Budget (S.Prefs));
+      if S.Error = V.Ok and then Version /= History.Revision (Path) then
+         S.Error := V.Unreadable;
+      end if;
       if S.Error = V.Ok then
          External_Script := Sub.Scripts.From_Cues (Cues, Format);
-         Player.Show_Subtitles (External_Script);
+         External_Path := To_Unbounded_String (Ada.Directories.Full_Name (Path));
+         External_Version := Version;
+         if Attach then
+            Player.Show_Subtitles (External_Script);
+            S.Captions := True;
+            Refresh := True;
+         end if;
          S.External_Captions := True;
          S.Text_Tracks.Current := 0;
-         S.Captions := True;
-         Refresh := True;
       end if;
    end External_Text;
 
@@ -363,6 +384,8 @@ task body Controller is
    end Edit_Queue;
 
    procedure Save_Preferences is separate;
+   procedure Save_Tabs (Data : out History.Name; Index : Natural := 0) is separate;
+   procedure Parse_Tabs (Data : History.Name; Importing : Boolean; Valid : out Boolean) is separate;
    procedure Change_Tab is separate;
    procedure Execute is separate;
 
@@ -398,6 +421,17 @@ begin
    end loop;
    Remember;
    Player.Stop;
+   if S.Remember and then Settings.Get (S.Prefs, Settings.Restore_Tabs) = 1 and then History.Owns_History (Store) then
+      declare
+         Data : History.Name;
+      begin
+         Save_Tabs (Data);
+         if not History.Publish (Store, History.Workspace, Data) then
+            S.Error := V.Io_Error;
+            Bus.Publish (Model);
+         end if;
+      end;
+   end if;
    if C.Target = Save_Window_Size and then Folder /= null then
       declare
          use type Settings.Window_Size;

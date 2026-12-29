@@ -113,6 +113,42 @@ package body Movies.History is
       OK := N = 0 and Length (Data) > 0;
    end Read;
 
+   function File_Name (Kind : Tab_Document) return String is
+     (case Kind is
+         when Workspace => "tabs.v1", when Location => "window.v1",
+         when Offer => "offer.v1");
+
+   function Fetch (Folder : String; Kind : Tab_Document) return Name is
+      Data : Name;
+      OK : Boolean;
+   begin
+      if Folder = "" or else FS.Is_Link (Folder) then
+         return Null_Unbounded_String;
+      end if;
+      Read (FS.Join (Folder, File_Name (Kind)), (if Kind = Location then 256 else 4_194_304), Data, OK);
+      return (if OK then Data else Null_Unbounded_String);
+   exception
+      when Ada.Directories.Name_Error | Ada.Directories.Use_Error => return Null_Unbounded_String;
+   end Fetch;
+
+   function Publish (Item : Store; Kind : Tab_Document; Data : Name) return Boolean is
+   begin
+      if not Owns_History (Item) or else Length (Data) > 4_194_304 then
+         return False;
+      elsif Length (Data) = 0 then
+         declare
+            Path : constant String := FS.Join (To_String (Item.Root), File_Name (Kind));
+         begin
+            return not FS.Is_Link (Path) and then (not Ada.Directories.Exists (Path) or else FS.Delete_File (Path));
+         end;
+      elsif Kind = Workspace and then
+        (not Enabled (Item) or else Settings.Get (Item.Prefs.Display, Settings.Restore_Tabs) = 0)
+      then
+         return False;
+      end if;
+      return Commit (Item, File_Name (Kind), To_String (Data));
+   end Publish;
+
    procedure Load_Settings (Item : in out Store; Data : String) is separate;
 
    procedure Load_History (Item : in out Store; Data : String) is separate;
@@ -222,6 +258,9 @@ package body Movies.History is
          Item.Remember := Keep;
          Item.Prefs := Value;
          Prune (Item, OK);
+         if not Keep or Settings.Get (Value.Display, Settings.Restore_Tabs) = 0 then
+            OK := Publish (Item, Workspace, Null_Unbounded_String) and OK;
+         end if;
       end if;
    end Configure;
 
@@ -251,7 +290,7 @@ package body Movies.History is
 
    procedure Clear (Item : in out Store; OK : out Boolean) is
    begin
-      OK := Save (Item, Lists.Empty_Vector, 0);
+      OK := Publish (Item, Workspace, Null_Unbounded_String) and then Save (Item, Lists.Empty_Vector, 0);
       if OK then
          Item.Records.Clear;
          Item.Visible := 0;

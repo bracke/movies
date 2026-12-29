@@ -572,6 +572,7 @@ procedure Movies_Tests is
       Write (Folder & "/settings.toml", "schema = 1" & ASCII.LF & "remember = false" & ASCII.LF &
              "key_theme_mode = ""T""" & ASCII.LF & "key_inspector = ""I""" & ASCII.LF &
              "key_close_file = ""W""" & ASCII.LF & "key_fullscreen = ""F""" & ASCII.LF &
+             "key_add_file = ""Ctrl+Shift+N""" & ASCII.LF &
              "key_open_file = ""Ctrl+W""");
       declare
          use Movies.Settings;
@@ -585,6 +586,8 @@ procedure Movies_Tests is
                  "migrate old defaults to Files shortcuts");
          Assert (Binding (Draft, Open_File) = "Ctrl+W" and Binding (Draft, Close_File) = "W",
                  "keep a conflicting user assignment");
+         Assert (Binding (Draft, Add_File) = "Ctrl+Shift+N" and Binding (Draft, Detach_Tab) /= "Ctrl+Shift+N",
+                 "preserve a binding introduced before tab shortcuts");
       end;
       Write (Folder & "/settings.toml", "schema = 1" & ASCII.LF & "remember = 8");
       declare
@@ -907,6 +910,7 @@ procedure Movies_Tests is
    end Headless;
 
    procedure Lifecycle (T : in out Context) is separate;
+   procedure Tabs (T : in out Context) is separate;
 
    procedure Navigation (T : in out Context) is separate;
 
@@ -964,6 +968,7 @@ procedure Movies_Tests is
       S.Add_Test (Caller.Create ("bounded commands", Mailbox'Access));
       S.Add_Test (Caller.Create ("real frame fixtures", Decode'Access));
       S.Add_Test (Caller.Create ("controller lifecycle", Lifecycle'Access));
+      S.Add_Test (Caller.Create ("movie tabs", Tabs'Access));
       S.Add_Test (Caller.Create ("history and revision", Persistence'Access));
       S.Add_Test (Caller.Create ("cancelled open", Cancellation'Access));
       S.Add_Test (Caller.Create ("viewport geometry", Geometry'Access));
