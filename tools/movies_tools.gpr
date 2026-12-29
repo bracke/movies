@@ -1,0 +1,11 @@
+with "project_tools";
+project Movies_Tools is
+   for Source_Dirs use ("src", "config");
+   for Main use ("check_all.adb", "check_coverage.adb", "package_release.adb", "release_check.adb",
+                 "release_report.adb", "check_install.adb");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato", "-gnatwa", "-gnatwe", "-gnatyM120");
+   end Compiler;
+end Movies_Tools;

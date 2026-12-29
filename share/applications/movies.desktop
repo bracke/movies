@@ -1,0 +1,31 @@
+[Desktop Entry]
+Type=Application
+Name=Movies
+GenericName=Video player
+GenericName[da]=Videoafspiller
+GenericName[de]=Videoplayer
+Comment=Play local video files
+Comment[da]=Afspil lokale videofiler
+Comment[de]=Lokale Videodateien abspielen
+Icon=org.movies.localplayer
+StartupWMClass=movies
+Actions=new-window;homepage;
+Exec=movies -- %F
+TryExec=movies
+Terminal=false
+Categories=AudioVideo;Player;Video;
+MimeType=video/x-msvideo;video/quicktime;video/x-matroska;video/webm;video/mp4;image/gif;
+
+[Desktop Action new-window]
+Name=New Window
+Name[da]=Nyt vindue
+Name[de]=Neues Fenster
+Icon=org.movies.localplayer
+Exec=movies
+
+[Desktop Action homepage]
+Name=Movies homepage
+Name[da]=Movies’ hjemmeside
+Name[de]=Movies-Homepage
+Icon=org.movies.localplayer
+Exec=movies --homepage

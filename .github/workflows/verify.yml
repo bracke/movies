@@ -1,0 +1,156 @@
+name: Verify Movies
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+# Trusted native runners provide the sibling checkouts beside the workspace,
+# including approved local patches, generated fixtures, GNAT and system libraries.
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [Linux, Windows, macOS]
+    runs-on: [self-hosted, movies, "${{ matrix.os }}"]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: alr -n build --validation
+      - run: alr -n --chdir=tests build
+      - run: alr -n --chdir=tools build
+      - run: tools/bin/release_report --tests
+      - run: tools/bin/check_all --require-tests
+      - run: tools/bin/release_report --self-test
+      - run: bin/movies --headless-smoke
+      - run: bin/movies --headless-gui ../videolib/tests/fixtures/generated/y4m_bars_420_32x24.y4m
+      - run: alr -n build --release
+      - run: tools/bin/package_release --stage
+      - run: alr -n exec -- gprbuild -p -P tools/benchmark.gpr
+      - run: tools/bin/timeline_probe
+      - run: tools/bin/clock_probe
+      - name: Check PNG write failures, competing publication and rollback
+        if: matrix.os == 'Linux'
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          strace -o obj/export-enospc.log -e trace=write -e inject=write:error=ENOSPC:when=1 tools/bin/export_probe
+          strace -o obj/export-eio.log -e trace=write -e inject=write:error=EIO:when=1 tools/bin/export_probe
+          strace -f -o obj/replace.trace -e trace=renameat2 -e inject=renameat2:delay_enter=1s:when=3 \
+            tools/bin/replace_probe
+          strace -o obj/restore.trace -e trace=renameat2 -e inject=renameat2:error=EIO:when=3 \
+            tools/bin/replace_probe --rollback
+      - if: matrix.os == 'Linux'
+        run: tools/bin/lifecycle_probe
+        timeout-minutes: 3
+      - run: tools/bin/check_all --require-tests
+      - if: matrix.os == 'Linux'
+        run: tools/bin/release_report --api
+      - if: matrix.os == 'Linux'
+        run: tools/bin/release_report --proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-${{ matrix.os }}
+          path: |
+            alire/alr_test_local.log*
+            obj/proof/gnatprove/gnatprove.out*
+            obj/api/
+            obj/export-*.log
+            obj/replace.trace
+            obj/restore.trace
+          if-no-files-found: error
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [Linux, Windows, macOS]
+    runs-on: [self-hosted, movies, audiovisual, "${{ matrix.os }}"]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: alr -n build --release
+      - run: bin/movies --audio-smoke ../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv
+      - run: bin/movies --live-smoke ../videolib/tests/fixtures/interop/audio/mkv_raw_pcm_s16le.mkv
+      - run: alr -n exec -- gprbuild -p -P tools/benchmark.gpr track_fixture.adb transition_probe.adb
+      - run: tools/bin/track_fixture
+      - run: bin/movies --live-smoke obj/multitrack.mkv
+      - run: tools/bin/transition_probe
+        timeout-minutes: 1
+      - if: matrix.os == 'Linux'
+        run: alr -n --chdir=tools build
+      - if: matrix.os == 'Linux'
+        run: alr -n --chdir=tests build
+      - if: matrix.os == 'Linux'
+        run: tools/bin/check_coverage --live
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.os == 'Linux'
+        with:
+          name: live-coverage
+          path: obj/coverage.txt*
+          if-no-files-found: error
+  sustained:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, movies, audiovisual, Linux]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: alr -n build --release
+      - run: alr -n exec -- gprbuild -p -P tools/benchmark.gpr
+      - run: alr -n --chdir=tools build
+      - run: tools/bin/soak_fixture
+      - run: tools/bin/check_all --require-soak
+      - run: tools/bin/playback_probe obj/soak.avi --soak
+        timeout-minutes: 32
+      - run: tools/bin/window_probe > obj/window.csv
+        timeout-minutes: 32
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-timing
+          path: |
+            obj/playback.csv
+            obj/window.csv
+          if-no-files-found: error
+  installation:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Linux
+            package: deb
+          - os: Windows
+            package: windows
+          - os: macOS
+            package: macos
+    runs-on: [self-hosted, movies, disposable-install, audiovisual, "${{ matrix.os }}"]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: alr -n build --release
+      - run: alr -n --chdir=tools build
+      - run: tools/bin/package_release --${{ matrix.package }}
+      - run: tools/bin/check_install ${{ matrix.os }}
+        env:
+          MOVIES_DISPOSABLE_INSTALL: ${{ matrix.os }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-package-${{ matrix.os }}
+          path: |
+            obj/package/*.deb
+            obj/package/*.dmg
+            obj/package/*-setup.exe
+          if-no-files-found: error

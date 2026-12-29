@@ -1,0 +1,23 @@
+[coordinator]
+database = "obj/quality-manager.db"
+
+[quality]
+database = "obj/quality.db"
+policy = "../ada_quality/quality-policy.toml"
+
+[integrations]
+ada_quality = "../ada_quality/bin/ada-quality"
+ada_quality_summary = "../ada_quality_summary/bin/ada-quality-summary"
+improve = "../improve/bin/improve"
+improve_config = "quality/improve.toml"
+improve_state = "obj/improve.db"
+model_runner = "../model_runner/bin/model_runner"
+
+[scheduler]
+assessment_workers = 4
+agent_workers = 1
+maximum_task_seconds = 3600
+remediation_attempts = 2
+
+[autonomy]
+dry_run = true

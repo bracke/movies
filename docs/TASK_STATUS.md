@@ -1,0 +1,123 @@
+# Milestone status
+
+Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
+
+Hosted CI now checks Ada syntax, source width and seek arithmetic on Linux, Windows and Intel macOS. Trusted main and v* pushes trigger native builds and audiovisual checks. Manual dispatch also runs sustained playback and disposable installation. The hosted commands passed locally on Linux with 50,304 positions and extreme offsets. Native Linux CI now includes export fault injection and preserves the traces. A deliberate Ada syntax error failed the hosted command in a disposable local copy. GitHub-hosted and self-hosted runs remain unverified.
+
+The code review addressed CR-01 through CR-11. The controller distinguishes bookmarks from explicit navigation, retains external scripts while hidden, clears presentation work on idle transitions and applies relative commands in order. Settings saves acknowledge failures independently of playback updates. Stop and Close discard pending batches. KDE history messages use acknowledged delivery and bounded retries. The Windows icon uses the shared artwork.
+
+CR-02 and CR-03 now use Hostkit.Fs.Move_Exclusive. F4 or Replace confirms the existing PNG revision. Movies verifies the entry after moving it aside, publishes exclusively and attempts an exclusive restore on failure. The path can briefly be absent. See [recovery](SECURITY.md) for a late collision.
+
+Linux verification for the Hostkit extension passed 191 Hostkit tests. Five platform-specific tests were skipped (four Windows, one macOS). With the modified Hostkit and a stable local dependency snapshot, all 19 Movies groups passed. The replacement probes preserved a competing file and the original on a late collision, restored the original on an injected publication error, and cleaned up after injected ENOSPC and EIO writes. The release build, headless checks, source checks, API documentation and timeline proof passed on that snapshot. After the concurrent XZ edits, the working checkout also passed the application, test, tool and full benchmark builds, 19 AUnit groups, source checks, both headless checks and all four Linux export probes.
+
+The release checker now binds measurements to source and dependency digests. Earlier review records and coverage are historical. The native runners and a new review must provide current evidence before release.
+
+Review verification on 2026-12-29 passed all 19 AUnit groups on the working checkout and the clean dependency snapshot. The release build, headless smoke, headless GUI, source checks, API documentation and timeline proof passed. The snapshot also passed four clock simulations and 1,000 lifecycle cycles with four descriptors and one thread at the end. In a disposable copy, changing a source or dependency lock invalidated all three recorded outputs. Changing only the AUnit log invalidated only the AUnit result. LLVM compiled the ten-size Windows icon resource. Native Windows installer behavior, live coverage and platform checks await CI.
+
+The Movies homepage action passes a fixed GitHub URL to the default browser through Hostkit. It stays available alongside New Window when recent history changes.
+
+The Files comparison added a New Window taskbar action with the Movies film reel icon, independent Basic and High Contrast icon styles, recording and clear-on-save switches, and a 500-entry resume store with a separate visible list. The accessibility tree exposes checkboxes, stepper actions, input text and caret, panel context, the playback status and screenshot confirmation actions. Finder document events use Guikit's GLFW handler and the Mac bundle uses an ICNS generated from the film reel. Native macOS and Windows validation remains open.
+
+The history owner publishes successfully opened movies and their containing folders through KDE Activity Manager or Hostkit app tasks. A folder argument enters the file picker. Clearing and disabling history remove the desktop entries. Automated checks cover opt-in, scoped KDE messages, launcher escaping, shared parent folders and saved resume state.
+
+The launcher and running window share a scalable film reel. Movies loads the icon relative to the executable and sets it before showing the window. The desktop entry matches the Movies window class.
+
+The Files interface is the reference for M4. The owner clarified that the commands grouped in section 5 belong in a toolbar, right-click menus and a searchable palette. There is no menu bar. The Linux window check exercised the picture and sound menus, outside dismissal, the settings button and Ctrl+P search. The headless check also covers the 240×180 layout and selection of a queue occurrence.
+
+The follow-up added multi-file selection, delayed shortcut hints, settings steppers and switches, and Save, Reset and Cancel actions. The inspector exposes track and chapter actions and row copying. Modifier bindings, locale, scale, playback defaults, frame and subtitle limits, balance, pitch preservation, audio delay and late-frame behavior persist in schema 1. The Linux window check opened settings at 150% with Danish labels and opened the focused inspector row menu. The engine test covered 0.25× through 4× and both signs of audio delay. The new Windows and macOS output implementations have compiler checks only.
+
+In an isolated desktop the package opened three files together and appended all three again. The six queue entries retained their order. A right-click on the second audio row switched the paused player from Danish to English. F3 saved Ctrl+Alt+P for Open and the new binding opened the picker. Five consecutive AUnit runs passed the subtitle swap and UTF-8 truncation tests. The earlier intermittent timeout has not been conclusively traced.
+
+The source bundle uses the recorded clean Zlib revision. After the separate Zlib changes landed, a local release build with Zlib 565952af5cbe6e99e5eb7e6b7be800aa25df0cb0 passed the headless GUI and fixture checks too. The full Ada Quality assessment predates these changes. Complexity findings remain open.
+
+| Milestone | Implemented and exercised | Remaining acceptance work |
+|---|---|---|
+| M0 | Local API, license and base revision inventory | Freeze changed revisions and review distribution notices |
+| M1 | Three Alire roots, strict builds, GNATdoc and AUnit | Reproduce on clean target hosts |
+| M2 | Typed commands, bounded channel, stamps, manual clock | Exhaustive state and fault injection |
+| M3 | Videolib player, live PCM output, 127 binding rows | Per-profile end-to-end fixture matrix |
+| M4 | Vulkan, picker, drop, resize-aware submissions, Files-style toolbar, contextual right-click menus and searchable command palette | Real high-DPI and multiple monitor testing |
+| M5 | Acknowledged pause, resume, seek, frame publication and two-hour manual clock tests | Physical device loss and sustained drift |
+| M6 | Timeline, prepared navigation, preview cancellation, bounded track-aware thumbnail cache | VFR boundaries, slow seek and rapid-drag stress |
+| M7 | Separate dynamic texture, bulk copy, staging and live readback | Sustained allocation plateau and native runners |
+| M8 | Integer viewport geometry, fit, cropped fill, original, zoom, background, rotation and timed fullscreen overlays with Linux readback | Multi-monitor and non-Linux fullscreen transitions |
+| M9 | Gain, mute, balance, 0.25×–4× rate, pitch control, manual sync, track cycling and Linux sink enumeration, persisted IDs, USB and HDMI switching and sampled A/V offset | Physical hotplug, non-Linux selection and sustained timing |
+| M10 | Embedded text selection, external SRT/WebVTT, style, timing and truncation warning | Additional script and font combinations on native desktops |
+| M11 | Queue operations, repeats, stable occurrence IDs, editing inactive entries, ordered chapter navigation, language selection and default fallback | Extended multi-track stress and failure recovery |
+| M12 | Inspector with localized labels, profile data, speaker positions, queue depth, engine accounting, track, color and scan details. Single PNG worker with optional captions, revision-checked replacement confirmation and decoded pixel checks | Crop matrix and fault injection |
+| M13 | Ctrl+, settings, F3 shortcut editing and conflict reporting, languages, volume, mute, recent-file picker, window size, validated track IDs, autoplay, repeat defaults, periodic opt-in history with age and count limits and private writes | Monitor changes, migration and crash recovery |
+| M14 | CLI, background directory scans, file drops, localized Linux launcher and scalable icon | Installed association tests and native Finder event verification |
+| M15 | Three catalogs, keyboard focus, accessible transport, playback slider, commands, file picker, settings, queue and Linux Orca focus | Speech and braille, platform-specific validation, screen reader review of localized labels and text expansion |
+| M16 | Verified descriptor reads, revision checks, limits, cancellation, 1,000 open/seek/stop cycles and negative tests | Cross-open replacement, failure injection, extended hostile inputs |
+| M17 | Parallel direct rendering, byte comparisons, continuous playback CSV and simulated 24/30/60 fps and VFR, generated 30-minute CI input | Sustained playback results, soak, drift and resource limits |
+| M18 | Debian package, native packaging entry points, Windows setup and disposable installation CI jobs | Review native DLL and framework payloads, installer lifecycle and CI hosts |
+| M19 | Measured coverage, proof, documentation, per-criterion release checks, fixture digests, quality registration | Quality findings, platform evidence, release artifacts and final review |
+
+## Files keyboard conventions
+
+Shared defaults follow the command registry in Files. F7 cycles the theme, Ctrl+, toggles settings, Ctrl+4 toggles information, Ctrl+P opens the palette and F11 toggles fullscreen. Ctrl+W closes the current movie. In settings Ctrl+S saves, Space advances choices and Ctrl+Tab or Ctrl+Shift+Tab switches sections. In the file picker Ctrl+L focuses path entry, Ctrl+R or F5 refreshes, Alt+Up opens the parent, Ctrl+I inverts the selection and Ctrl+Shift+A deselects all. Movie-specific playback actions keep their existing bindings. The settings loader migrates old defaults while preserving custom assignments.
+
+## Task index
+
+Each ID links to the requirement and contract in the plan. Paths are relative to the repository root. Each task remains open until its milestone gates pass. The table above describes current implementation and missing work. The acceptance ranges identify the applicable milestone checks. See MILESTONE_ACCEPTANCE.md for individual results, TESTING.md for commands and RELEASE_REPORT.md for live results.
+
+| Task | Depends on | Entry point or evidence | Gates |
+|---|---|---|---|
+| [M0.1](../movies_implementation_plan.md#L413) | — | Dependency review · `docs/DEPENDENCIES.md` | M0-A1–A5 |
+| [M0.2](../movies_implementation_plan.md#L416) | — | Player API exercises · `tests/src/movies_tests.adb` | M0-A1–A5 |
+| [M0.3](../movies_implementation_plan.md#L419) | — | Guikit integration · `src/movies-gui-session.adb` | M0-A1–A5 |
+| [M0.4](../movies_implementation_plan.md#L423) | — | Budgets and fixtures · `docs/SECURITY.md` | M0-A1–A5 |
+| [M1.1](../movies_implementation_plan.md#L434) | M0 | Alire test action · `alire.toml` | M1-A1–A5 |
+| [M1.2](../movies_implementation_plan.md#L435) | M0 | Source and suite checks · `tools/src/check_all.adb` | M1-A1–A5 |
+| [M1.3](../movies_implementation_plan.md#L437) | M0 | CLI and diagnostics · `src/movies_main.adb` | M1-A1–A5 |
+| [M2.1](../movies_implementation_plan.md#L445) | M1 | Snapshot and validation · `src/movies-commands.ads` | M2-A1–A5 |
+| [M2.2](../movies_implementation_plan.md#L446) | M1 | Command routing · `src/movies-gui-session-dispatch.adb` | M2-A1–A5 |
+| [M2.3](../movies_implementation_plan.md#L447) | M1 | Simulated device · `src/movies-commands.adb` | M2-A1–A5 |
+| [M2.4](../movies_implementation_plan.md#L448) | M1 | Mailbox and acknowledgements · `src/movies-playback.adb` | M2-A1–A5 |
+| [M3.1](../movies_implementation_plan.md#L456) | M0, M2 | Inspection and decoding · `src/movies-media.adb` | M3-A1–A5 |
+| [M3.2](../movies_implementation_plan.md#L458) | M0, M2 | Controller task · `src/movies-playback-controller.adb` | M3-A1–A5 |
+| [M3.3](../movies_implementation_plan.md#L459) | M0, M2 | Output and device clock · `../videolib/src/videolib-players.adb` | M3-A1–A5 |
+| [M3.4](../movies_implementation_plan.md#L460) | M0, M2 | Candidate promotion · `src/movies-playback.adb` | M3-A1–A5 |
+| [M4.1](../movies_implementation_plan.md#L468) | M3 | Lifecycle and loading · `src/movies-gui-session.adb` | M4-A1–A5 |
+| [M4.2](../movies_implementation_plan.md#L470) | M3 | Image layout · `src/movies-gui-draw.adb` | M4-A1–A5 |
+| [M4.3](../movies_implementation_plan.md#L471) | M3 | Command semantics · `src/movies-gui-nodes.adb` | M4-A1–A5 |
+| [M5.1](../movies_implementation_plan.md#L479) | M4 | Transport and EOS · `src/movies-playback.adb` | M5-A1–A5 |
+| [M5.2](../movies_implementation_plan.md#L480) | M4 | Clock and queue control · `../videolib/src/videolib-players.adb` | M5-A1–A5 |
+| [M5.3](../movies_implementation_plan.md#L481) | M4 | Display timestamps · `src/movies-gui-draw.adb` | M5-A1–A5 |
+| [M6.1](../movies_implementation_plan.md#L490) | M5 | Checked positions · `src/movies-timeline.adb` | M6-A1–A5 |
+| [M6.2](../movies_implementation_plan.md#L492) | M5 | Drag and step · `src/movies-gui-session-dispatch.adb` | M6-A1–A5 |
+| [M6.3](../movies_implementation_plan.md#L493) | M5 | Thumbnail worker · `src/movies-previews.adb` | M6-A1–A5 |
+| [M7.1](../movies_implementation_plan.md#L501) | M4, M6 | Dynamic texture contract · `../guikit/src/guikit-vulkan.ads` | M7-A1–A5 |
+| [M7.2](../movies_implementation_plan.md#L503) | M4, M6 | Staging and lifetime · `../guikit/src/guikit-vulkan-atlas_uploads.adb` | M7-A1–A5 |
+| [M7.3](../movies_implementation_plan.md#L505) | M4, M6 | Upload and presentation · `src/movies-gui-session.adb` | M7-A1–A5 |
+| [M8.1](../movies_implementation_plan.md#L513) | M7 | Fit and crop · `src/movies-viewport.adb` | M8-A1–A5 |
+| [M8.2](../movies_implementation_plan.md#L514) | M7 | Fullscreen and focus · `src/movies-gui-session.adb` | M8-A1–A5 |
+| [M9.1](../movies_implementation_plan.md#L522) | M5, M8 | Track and output controls · `src/movies-playback.adb` | M9-A1–A5 |
+| [M9.2](../movies_implementation_plan.md#L523) | M5, M8 | Output validation · `../videolib/src/videolib-players.adb` | M9-A1–A5 |
+| [M9.3](../movies_implementation_plan.md#L524) | M5, M8 | Optional features remain gated · `docs/DEPENDENCIES.md` | M9-A1–A5 |
+| [M10.1](../movies_implementation_plan.md#L533) | M6, M8, M9 | Embedded and local text · `src/movies-playback.adb` | M10-A1–A5 |
+| [M10.2](../movies_implementation_plan.md#L535) | M6, M8, M9 | Cue styling · `../videolib/src/videolib-subtitles-drawing.adb` | M10-A1–A5 |
+| [M11.1](../movies_implementation_plan.md#L544) | M6, M9, M10 | Queue and repeat · `src/movies-playback.adb` | M11-A1–A5 |
+| [M11.2](../movies_implementation_plan.md#L547) | M6, M9, M10 | Chapter and track selection · `src/movies-gui-inspect.adb` | M11-A1–A5 |
+| [M12.1](../movies_implementation_plan.md#L556) | M7, M10, M11 | Metadata and diagnostics · `src/movies-media.adb` | M12-A1–A5 |
+| [M12.2](../movies_implementation_plan.md#L558) | M7, M10, M11 | Frame capture and PNG publication · `src/movies-media.adb` | M12-A1–A5 |
+| [M13.1](../movies_implementation_plan.md#L569) | M9–M12 | Settings validation · `src/movies-settings.adb` | M13-A1–A6 |
+| [M13.2](../movies_implementation_plan.md#L570) | M9–M12 | Resume and privacy · `src/movies-history.adb` | M13-A1–A6 |
+| [M13.3](../movies_implementation_plan.md#L572) | M9–M12 | Key bindings and window size · `src/movies-gui-session.adb` | M13-A1–A6 |
+| [M14.1](../movies_implementation_plan.md#L582) | M13 | File input · `src/movies-chooser.adb` | M14-A1–A4 |
+| [M14.2](../movies_implementation_plan.md#L584) | M13 | Launcher and MIME types · `share/applications/movies.desktop` | M14-A1–A4 |
+| [M15.1](../movies_implementation_plan.md#L593) | M14 | Translations · `share/catalogs/movies.catalog` | M15-A1–A5 |
+| [M15.2](../movies_implementation_plan.md#L594) | M14 | Accessible controls · `src/movies-gui-nodes.adb` | M15-A1–A5 |
+| [M15.3](../movies_implementation_plan.md#L596) | M14 | Linux Orca focus and AT-SPI actions · `docs/TESTING.md` | M15-A1–A5 |
+| [M16.1](../movies_implementation_plan.md#L604) | M15 | Malformed inputs · `tests/src/movies_tests.adb` | M16-A1–A5 |
+| [M16.2](../movies_implementation_plan.md#L606) | M15 | Quiescent resources · `tools/bench/lifecycle_probe.adb` | M16-A1–A5 |
+| [M16.3](../movies_implementation_plan.md#L608) | M15 | Fault tests · `tests/src/movies_tests.adb` | M16-A1–A5 |
+| [M17.1](../movies_implementation_plan.md#L617) | M16 | Reference system · `docs/BENCHMARKS.md` | M17-A1–A5 |
+| [M17.2](../movies_implementation_plan.md#L619) | M16 | Timing samples · `tools/bench/playback_probe.adb` | M17-A1–A5 |
+| [M17.3](../movies_implementation_plan.md#L622) | M16 | Rendering improvements · `../videolib/src/videolib-rendering.adb` | M17-A1–A5 |
+| [M18.1](../movies_implementation_plan.md#L631) | M15–M17 | Staging · `tools/src/package_release.adb` | M18-A1–A5 |
+| [M18.2](../movies_implementation_plan.md#L633) | M15–M17 | Installer checks · `tools/src/check_install.adb` | M18-A1–A5 |
+| [M18.3](../movies_implementation_plan.md#L635) | M15–M17 | Hosted and native jobs · `.github/workflows/ci.yml` and `.github/workflows/verify.yml` | M18-A1–A5 |
+| [M19.1](../movies_implementation_plan.md#L644) | M0–M18 | Documentation and quality · `docs/TESTING.md` | M19-A1–A6 |
+| [M19.2](../movies_implementation_plan.md#L647) | M0–M18 | Build and test gates · `tools/src/release_check.adb` | M19-A1–A6 |
+| [M19.3](../movies_implementation_plan.md#L649) | M0–M18 | Evidence and status · `tools/src/release_report.adb` | M19-A1–A6 |

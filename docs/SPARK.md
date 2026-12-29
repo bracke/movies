@@ -1,0 +1,3 @@
+# Proof scope
+
+Run `gnatprove -P docs/proof.gpr -j4 --level=2 --report=all` from the repository root. The root movies_spark.gpr extends the same project so Ada Quality discovers the intended proof scope. The small project selects Movies.Timeline and its parent. Scale interpolates by splitting quotient and remainder. Shift saturates the signed delta at zero and the supplied upper bound. Callers must satisfy the coordinate and position preconditions. Proof covers the stated postconditions and runtime checks for these functions. It excludes tasks, host operations, rendering, parsing and upstream code.

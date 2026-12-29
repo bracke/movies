@@ -1,0 +1,9 @@
+alire/
+config/
+obj/
+bin/
+*.gcda
+*.gcno
+*.gcov
+coverage/
+packaging/movies-icon.o

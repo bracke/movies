@@ -1,0 +1,69 @@
+with "videolib";
+with "audiolib";
+with "imagelib";
+with "giflib";
+with "jpeglib";
+with "guikit";
+with "hostkit";
+with "textrender";
+with "shaping";
+with "a11ykit";
+with "df_vulkan";
+with "opengl";
+with "opengl-glfw";
+with "cryptolib";
+with "zlib";
+with "humanize";
+with "i18n";
+with "messages";
+with "tomllib";
+with "jsonlib";
+with "config/movies_config.gpr";
+project Movies is
+   Coverage := external ("MOVIES_COVERAGE", "off");
+   Extra := ();
+   case Coverage is
+      when "on" => Extra := ("--coverage", "-O0", "-fno-inline");
+      when others => null;
+   end case;
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & Movies_Config.Build_Profile & "/" & Coverage;
+   for Exec_Dir use "bin";
+   for Main use ("movies_main.adb");
+   package Builder is
+      for Switches ("movies_main.adb") use ("-R");
+      for Executable ("movies_main.adb") use "movies";
+   end Builder;
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnata", "-gnato", "-gnatwa", "-gnatwe", "-gnatyM120", "-g", "-O1") & Extra;
+   end Compiler;
+   package Binder is
+      for Switches ("Ada") use ("-Wb");
+   end Binder;
+   package Linker is
+      case Movies_Config.Alire_Host_OS is
+         when "windows" =>
+            for Default_Switches ("Ada") use Extra &
+              (Movies'Project_Dir & "packaging/movies-icon.o", "-lvulkan-1", "-lshell32", "-lole32", "-lkernel32");
+         when "linux" =>
+            --  Override the compiler package's LD_RUN_PATH with a system directory.
+            for Default_Switches ("Ada") use Extra & ("-lvulkan", "-Wl,-rpath,/usr/lib");
+         when others =>
+            for Default_Switches ("Ada") use Extra & ("-lvulkan");
+      end case;
+   end Linker;
+   package Documentation is
+      for Excluded_Project_Files use
+        (Videolib'Project_Dir & "videolib.gpr", Audiolib'Project_Dir & "audiolib.gpr",
+         Imagelib'Project_Dir & "imagelib.gpr", Giflib'Project_Dir & "giflib.gpr",
+         Jpeglib'Project_Dir & "jpeglib.gpr", Guikit'Project_Dir & "guikit.gpr",
+         Hostkit'Project_Dir & "hostkit.gpr", Textrender'Project_Dir & "textrender.gpr",
+         Shaping'Project_Dir & "shaping.gpr", A11ykit'Project_Dir & "a11ykit.gpr",
+         Df_Vulkan'Project_Dir & "df_vulkan.gpr", OpenGL'Project_Dir & "opengl.gpr",
+         OpenGL.Glfw'Project_Dir & "opengl-glfw.gpr", Cryptolib'Project_Dir & "cryptolib.gpr",
+         Zlib'Project_Dir & "zlib.gpr", Humanize'Project_Dir & "humanize.gpr",
+         I18n'Project_Dir & "i18n.gpr", Messages'Project_Dir & "messages.gpr",
+         Tomllib'Project_Dir & "tomllib.gpr", Jsonlib'Project_Dir & "jsonlib.gpr");
+   end Documentation;
+end Movies;

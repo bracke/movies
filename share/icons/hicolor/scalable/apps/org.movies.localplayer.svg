@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Movies</title>
+  <defs>
+    <linearGradient id="metal" x1="0%" y1="0%" x2="65%" y2="100%">
+      <stop stop-color="#e4fff7"/>
+      <stop offset=".48" stop-color="#64eadc"/>
+      <stop offset="1" stop-color="#1ba9da"/>
+    </linearGradient>
+  </defs>
+  <path fill="#10223f" d="M56 87C84 87 90 112 119 95L125 114C92 136 78 115 56 115Z"/>
+  <path fill="none" stroke="#ffb951" stroke-width="12" d="M60 99C85 100 93 122 120 105"/>
+  <path fill="none" stroke="#10223f" stroke-width="3" stroke-dasharray="4 4" d="M72 106Q96 124 121 109"/>
+  <circle cx="56" cy="61" r="54" fill="#10223f"/>
+  <circle cx="56" cy="57" r="52" fill="url(#metal)" stroke="#10223f" stroke-width="4"/>
+  <circle cx="56" cy="57" r="46" fill="none" stroke="#efffff" stroke-opacity=".65" stroke-width="2"/>
+  <g fill="#10223f">
+    <circle cx="56" cy="28" r="13"/>
+    <circle cx="84" cy="48" r="13"/>
+    <circle cx="73" cy="81" r="13"/>
+    <circle cx="39" cy="81" r="13"/>
+    <circle cx="28" cy="48" r="13"/>
+    <circle cx="56" cy="57" r="10"/>
+  </g>
+  <circle cx="56" cy="57" r="5" fill="#ffb951"/>
+</svg>

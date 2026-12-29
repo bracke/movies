@@ -1,0 +1,12 @@
+with "../movies.gpr";
+project Benchmark is
+   for Main use ("benchmark.adb", "playback_probe.adb", "clock_probe.adb", "soak_fixture.adb", "lifecycle_probe.adb",
+                 "export_probe.adb", "device_probe.adb", "track_fixture.adb", "stall_probe.adb", "transition_probe.adb",
+                 "timeline_probe.adb", "replace_probe.adb", "window_probe.adb", "check_signal.adb", "make_icon.adb");
+   for Source_Dirs use ("bench", "../../videolib/tests/src/shared");
+   for Object_Dir use "obj/bench/" & Movies.Coverage;
+   for Exec_Dir use "bin";
+   package Compiler renames Movies.Compiler;
+   package Binder renames Movies.Binder;
+   package Linker renames Movies.Linker;
+end Benchmark;

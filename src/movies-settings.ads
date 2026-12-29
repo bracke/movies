@@ -1,0 +1,270 @@
+--  Bounded, serializable choices for presentation and navigation.
+private with Ada.Strings.Unbounded;
+with Glfw.Input.Keys;
+
+package Movies.Settings is
+   --  Persisted option index.
+   --  @enum Theme Interface color scheme.
+   --  @enum Zoom Video scale mode.
+   --  @enum Backdrop Canvas color.
+   --  @enum Font Caption typeface.
+   --  @enum Size Caption size.
+   --  @enum Ink Caption foreground.
+   --  @enum Box Caption background.
+   --  @enum Delay_Ms Signed cue timing adjustment.
+   --  @enum Seek_Seconds Relative seek increment.
+   --  @enum Recent_Limit Maximum visible recent paths.
+   --  @enum Remaining Show time remaining.
+   --  @enum Resume_Enabled Remember viewing positions.
+   --  @enum Hide_Seconds Fullscreen controls timeout.
+   --  @enum Audio_Language Preferred sound language.
+   --  @enum Text_Language Preferred caption language.
+   --  @enum Auto_Captions Enable embedded text at startup.
+   --  @enum Capture_Captions Include displayed captions in PNG output.
+   --  @enum Autoplay Start on open.
+   --  @enum Default_Repeat Repeat policy for new playback.
+   --  @enum Retention_Days Maximum history age.
+   --  @enum Interface_Scale Requested UI zoom in percent.
+   --  @enum Locale Interface language or system locale.
+   --  @enum Default_Speed Index in the supported speed table.
+   --  @enum Default_Rotation Clockwise quarter turns on open.
+   --  @enum Balance Stereo attenuation towards one side.
+   --  @enum Audio_Delay Signed sound delay in media milliseconds.
+   --  @enum Preserve_Pitch Preserve pitch on speed changes.
+   --  @enum Frame_Mib Maximum decoded megapixels in binary units.
+   --  @enum Subtitle_Kib Maximum KiB of subtitle input.
+   --  @enum Queue_Frames Maximum decoded frames ahead.
+   --  @enum Drop_Late Skip late pictures to catch up with audio.
+   --  @enum Icon_Theme Basic or high-contrast toolbar artwork.
+   --  @enum Record_History Consent draft, committed to the remember preference.
+   --  @enum Clear_On_Save One-time deletion request, discarded on cancel.
+   type Field is
+     (Theme, Zoom, Backdrop, Font, Size, Ink, Box, Delay_Ms, Seek_Seconds, Recent_Limit, Remaining, Resume_Enabled,
+      Hide_Seconds, Audio_Language, Text_Language, Auto_Captions, Capture_Captions, Autoplay, Default_Repeat,
+      Retention_Days, Interface_Scale, Locale, Default_Speed, Default_Rotation, Balance, Audio_Delay,
+      Preserve_Pitch, Frame_Mib, Subtitle_Kib, Queue_Frames, Drop_Late, Icon_Theme, Record_History, Clear_On_Save);
+   --  Numeric options serialized in the settings document.
+   subtype Stored_Field is Field range Theme .. Icon_Theme;
+   --  @param Key Settings row.
+   --  @return True for binary switch controls.
+   function Is_Switch (Key : Field) return Boolean is
+     (Key in Resume_Enabled | Auto_Captions | Capture_Captions | Autoplay | Preserve_Pitch | Drop_Late |
+        Record_History | Clear_On_Save);
+   --  Selectable playback speeds in quarters.
+   Speeds : constant array (1 .. 8) of Positive := [1, 2, 3, 4, 5, 6, 8, 16];
+   --  Format a playback speed.
+   --  @param Quarters Playback rate in quarter units.
+   --  @return Short multiplier.
+   function Rate_Text (Quarters : Positive) return String;
+   package Keys renames Glfw.Input.Keys;
+   --  Track language preference.
+   --  @enum Automatic Use source defaults.
+   --  @enum English Prefer English.
+   --  @enum Danish Prefer Danish.
+   --  @enum German Prefer German.
+   type Language is (Automatic, English, Danish, German);
+   --  Normalize a track language tag.
+   --  @param Tag ISO 639 or BCP 47 track language.
+   --  @return Supported base language, or Automatic when unknown.
+   function Identify (Tag : String) return Language;
+   --  Configurable keyboard commands.
+   --  @enum Open_File Browse for local video.
+   --  @enum Add_File Append a file.
+   --  @enum Recent Browse recent paths.
+   --  @enum Close_File Unload current item.
+   --  @enum Capture Save a screenshot.
+   --  @enum Exit_App Quit the window.
+   --  @enum Toggle Play or pause.
+   --  @enum Halt Stop playback.
+   --  @enum Previous Open preceding item.
+   --  @enum Following Open following item.
+   --  @enum Back Seek backward.
+   --  @enum Forward Seek forward.
+   --  @enum Beginning Return to the beginning.
+   --  @enum Step_Back Step backward.
+   --  @enum Step_Next Step forward.
+   --  @enum Slower Reduce playback rate.
+   --  @enum Faster Increase playback rate.
+   --  @enum Repeat_Mode Cycle repeat behavior.
+   --  @enum Video_Track Select another video track.
+   --  @enum Zoom_Mode Cycle display scale.
+   --  @enum Turn Rotate clockwise.
+   --  @enum Fullscreen Toggle fullscreen.
+   --  @enum Audio_Track Select another sound track.
+   --  @enum Output Choose output device.
+   --  @enum Mute Toggle mute.
+   --  @enum Quieter Reduce gain.
+   --  @enum Louder Increase gain.
+   --  @enum Captions Toggle caption visibility.
+   --  @enum Text_Track Select another caption track.
+   --  @enum Load_Text Load an external subtitle file.
+   --  @enum Inspector Show file details.
+   --  @enum Queue Show the playlist.
+   --  @enum Earlier Move item up.
+   --  @enum Later Move item down.
+   --  @enum Remove Remove an item.
+   --  @enum Theme_Mode Change interface colors.
+   --  @enum History Toggle viewing history.
+   --  @enum Erase Clear saved positions.
+   --  @enum Settings_Panel Edit player preferences.
+   type Shortcut is
+     (Open_File, Add_File, Recent, Close_File, Capture, Exit_App,
+      Toggle, Halt, Previous, Following, Back, Forward,
+      Beginning, Step_Back, Step_Next, Slower, Faster, Repeat_Mode,
+      Video_Track, Zoom_Mode, Turn, Fullscreen, Audio_Track, Output,
+      Mute, Quieter, Louder, Captions, Text_Track, Load_Text,
+      Inspector, Queue, Earlier, Later, Remove, Theme_Mode,
+      History, Erase, Settings_Panel);
+   --  Physical keys indexed by command.
+   type Bindings is array (Shortcut) of Keys.Key;
+   --  Unique internal dispatch keys shared by toolbar, palette and keyboard commands.
+   Command_Keys : constant Bindings :=
+     [Open_File => Keys.O,
+      Add_File => Keys.A,
+      Recent => Keys.J,
+      Close_File => Keys.W,
+      Capture => Keys.P,
+      Exit_App => Keys.Q,
+      Toggle => Keys.Space,
+      Halt => Keys.X,
+      Previous => Keys.B,
+      Following => Keys.N,
+      Back => Keys.Left,
+      Forward => Keys.Right,
+      Beginning => Keys.Home,
+      Step_Back => Keys.Comma,
+      Step_Next => Keys.Period,
+      Slower => Keys.Left_Bracket,
+      Faster => Keys.Right_Bracket,
+      Repeat_Mode => Keys.R,
+      Video_Track => Keys.Y,
+      Zoom_Mode => Keys.Z,
+      Turn => Keys.G,
+      Fullscreen => Keys.F,
+      Audio_Track => Keys.U,
+      Output => Keys.D,
+      Mute => Keys.M,
+      Quieter => Keys.Minus,
+      Louder => Keys.Equal,
+      Captions => Keys.S,
+      Text_Track => Keys.K,
+      Load_Text => Keys.L,
+      Inspector => Keys.I,
+      Queue => Keys.V,
+      Earlier => Keys.Up,
+      Later => Keys.Down,
+      Remove => Keys.Delete,
+      Theme_Mode => Keys.T,
+      History => Keys.H,
+      Erase => Keys.C,
+      Settings_Panel => Keys.F2];
+   --  Initial physical keys for a new profile.
+   Defaults : constant Bindings :=
+     [Command_Keys with delta Theme_Mode => Keys.F7, Inspector => Keys.Key_4,
+      Fullscreen => Keys.F11, Settings_Panel => Keys.Comma];
+   --  Last windowed dimensions.
+   --  @field Width Logical width.
+   --  @field Height Logical height.
+   type Window_Size is record
+      Width : Positive range 320 .. 7_680 := 960;
+      Height : Positive range 240 .. 4_320 := 600;
+   end record;
+   --  Validated options and key assignments.
+   type Values is private;
+   --  Read saved window dimensions.
+   --  @param Item Current options.
+   --  @return Windowed dimensions in logical screen coordinates.
+   function Geometry (Item : Values) return Window_Size;
+   --  Remember a windowed size.
+   --  @param Item Current options.
+   --  @param Size Last usable windowed dimensions.
+   procedure Resize (Item : in out Values; Size : Window_Size);
+   --  Validate an output name before persistence.
+   --  @param Name Native sink name or empty for the default output.
+   --  @return True for an empty name or a bounded audio output identifier.
+   function Valid_Output (Name : String) return Boolean;
+   --  Read preferred device name.
+   --  @param Item Current options.
+   --  @return Preferred sink, empty for system default.
+   function Output_Id (Item : Values) return String;
+   --  Store the selected device.
+   --  @param Item Current options.
+   --  @param Name Verified sink name. Invalid IDs raise Constraint_Error.
+   procedure Set_Output (Item : in out Values; Name : String);
+   --  Read shortcut assignments.
+   --  @param Item Current options.
+   --  @return Key assignments in command order.
+   function Mapping (Item : Values) return Bindings;
+   --  Bit mask of Ctrl, Shift, Alt and Super.
+   subtype Modifiers is Natural range 0 .. 15;
+   --  One mask per shortcut.
+   type Masks is array (Shortcut) of Modifiers;
+   --  Files uses Control for the settings pane, information pane and close command.
+   Default_Masks : constant Masks := [Settings_Panel | Inspector | Close_File => 1, others => 0];
+   --  Read shortcut modifiers.
+   --  @param Item Current options.
+   --  @return Modifier masks in command order.
+   function Chords (Item : Values) return Masks;
+   --  Format a binding for the settings file and command list.
+   --  @param Item Current options.
+   --  @param Command Shortcut identifier.
+   --  @return Canonical chord string.
+   function Binding (Item : Values; Command : Shortcut) return String;
+   --  Parse one stored chord.
+   --  @param Value Canonical chord.
+   --  @param Key Physical key.
+   --  @param Mods Modifier mask.
+   procedure Parse (Value : String; Key : out Keys.Key; Mods : out Modifiers);
+   --  Validate and replace the entire shortcut map.
+   --  @param Item Draft options, unchanged on invalid or duplicate bindings.
+   --  @param Map Complete assignments. Invalid maps raise Constraint_Error.
+   --  @param Mods Modifier masks for the complete map.
+   procedure Bind (Item : in out Values; Map : Bindings; Mods : Masks := Default_Masks);
+   --  Check whether a physical key is assignable.
+   --  @param Key Physical key.
+   --  @return Whether this key can be assigned.
+   --  @param Mods Chord modifiers.
+   function Allowed (Key : Keys.Key; Mods : Modifiers := 0) return Boolean;
+   --  Translate an assigned chord into its internal dispatch key.
+   --  @param Item Active options.
+   --  @param Key Physical key.
+   --  @return Canonical command key or Unknown for an unbound key.
+   --  @param Mods Chord modifiers.
+   function Resolve (Item : Values; Key : Keys.Key; Mods : Modifiers := 0) return Keys.Key;
+   --  Look up the label for a command.
+   --  @param Command Shortcut identifier.
+   --  @return Localized action name.
+   function Caption (Command : Shortcut) return String;
+   --  Read a numeric setting.
+   --  @param Item Validated choices.
+   --  @param Key Setting to inspect.
+   --  @return Integer representation in the settings document.
+   function Get (Item : Values; Key : Field) return Integer;
+   --  Assign a validated value.
+   --  @param Item Choices to update. Unchanged on a range error.
+   --  @param Key Setting to replace.
+   --  @param Value Stored integer. Raises Constraint_Error outside the documented range.
+   procedure Set (Item : in out Values; Key : Field; Value : Integer);
+   --  Move to an adjacent choice.
+   --  @param Item Draft choices.
+   --  @param Key Selected row.
+   --  @param Forward Increase or cycle forward when true.
+   procedure Change (Item : in out Values; Key : Field; Forward : Boolean);
+   --  Build a row for the settings panel.
+   --  @param Item Current draft.
+   --  @param Key Selected row.
+   --  @return Localized label and value.
+   function Label (Item : Values; Key : Field) return String;
+private
+   type Numbers is array (Field) of Integer;
+   type Values is record
+      Window : Window_Size;
+      Sink : Ada.Strings.Unbounded.Unbounded_String;
+      Map : Bindings := Defaults;
+      Mod_Map : Masks := Default_Masks;
+      Data : Numbers := [Size | Interface_Scale => 100, Seek_Seconds => 5, Recent_Limit => 50,
+                         Resume_Enabled | Autoplay | Preserve_Pitch | Drop_Late => 1,
+                         Hide_Seconds => 3, Queue_Frames => 32,
+                         Default_Speed => 4, Frame_Mib => 8, Subtitle_Kib => 4_096, others => 0];
+   end record;
+end Movies.Settings;

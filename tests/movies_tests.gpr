@@ -1,0 +1,13 @@
+with "../movies.gpr";
+with "aunit";
+project Movies_Tests is
+   for Source_Dirs use ("src", "../../videolib/tests/src/shared");
+   for Main use ("movies_tests.adb");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   package Linker renames Movies.Linker;
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnato", "-gnatwa", "-gnatwe", "-gnatyM120");
+   end Compiler;
+   package Binder renames Movies.Binder;
+end Movies_Tests;

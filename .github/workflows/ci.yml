@@ -1,0 +1,43 @@
+name: Movies CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Public pull requests run only on disposable GitHub-hosted machines.
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: alire-project/setup-alire@fc4c8ce471aa30b3af0d39ce15add1ee9eaf28f2 # v6.0.0
+        with:
+          toolchain: gnat_native=15.2.1 gprbuild
+      - name: Create an isolated toolchain environment without sibling pins
+        run: alr -n init --bin movies_ci
+      - name: Parse application, test and tool sources with Ada 2022 and enforce source width
+        working-directory: movies_ci
+        run: >-
+          alr -n exec -- gnatmake -q -c -f -u -gnats -gnat2022 -gnatyM120 -gnatwe
+          ../src/*.ad? ../tests/src/*.ad? ../tools/src/*.ad? ../tools/bench/*.ad?
+      - name: Compile timeline checks with assertions and overflow checks
+        working-directory: movies_ci
+        run: >-
+          alr -n exec -- gnatmake -q -gnat2022 -gnata -gnato -gnatwa -gnatwe
+          -I../src ../tools/bench/timeline_probe.adb
+      - name: Test seek interpolation and saturation
+        working-directory: movies_ci
+        run: ./timeline_probe

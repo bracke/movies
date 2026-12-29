@@ -1,0 +1,4 @@
+--  Expose the same proof scope to Ada Quality's root project discovery.
+project Movies_Spark extends "docs/proof.gpr" is
+   for Object_Dir use "obj/spark";
+end Movies_Spark;

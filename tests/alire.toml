@@ -1,0 +1,16 @@
+name = "movies_tests"
+description = "Movies AUnit suite"
+version = "0.1.0-dev"
+executables = ["movies_tests"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+movies = "*"
+aunit = "^26.0.0"
+gnat_native = "=15.2.1"
+
+[[pins]]
+movies = { path = ".." }
+
+[build-profiles]
+"*" = "development"

@@ -1,0 +1,15 @@
+name = "movies_tools"
+description = "Movies validation tools"
+version = "0.1.0-dev"
+executables = ["check_all", "check_coverage", "package_release", "release_check", "release_report", "check_install"]
+licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+project_tools = "*"
+gnat_native = "=15.2.1"
+
+[[pins]]
+project_tools = { path = "../../project_tools" }
+
+[build-profiles]
+"*" = "development"
