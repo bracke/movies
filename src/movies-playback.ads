@@ -1,4 +1,6 @@
---  One controller and a bounded mailbox per window.
+--  @summary
+--  Playback controller, command channel and screenshot handoff.
+
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Movies.Commands; use Movies.Commands;
@@ -6,6 +8,11 @@ with Movies.Media;
 with Videolib.Limits;
 
 package Movies.Playback is
+   --  Use one channel per window. Its controller owns the player and publishes snapshots with retained
+   --  pictures. Ordinary commands can occupy 64 slots. The last slot is reserved for a stop, close or quit.
+   --  Submission acknowledges queuing only. Read the resulting state and errors from the published view.
+   --  Keep the channel alive until the controller and export worker have terminated.
+
    --  One occurrence of a local file.
    --  @field Id Stable occurrence identifier.
    --  @field Path Local source path.
@@ -33,6 +40,9 @@ package Movies.Playback is
    --  Bounded storage for controller requests.
    type Command_List is array (1 .. 65) of Command;
    --  Coordinate commands, immutable frames and a single pending export.
+   --  @field Save_Ready A settings acknowledgement awaits collection.
+   --  @field Save_Result Status of the last explicit settings save.
+   --  @field Pending Controller commands in dispatch order.
    --  @field Count Requests waiting for dispatch.
    --  @field Leaving Shutdown requested.
    --  @field Frame_Changed A new presentation awaits the window.
@@ -54,9 +64,12 @@ package Movies.Playback is
    --  @field Result Last export status.
    --  @field Token Open cancellation handle.
    protected type Channel is
+      --  Exchange commands, snapshots and acknowledgements between the window, player and export worker.
+      --  Each entry waits for its stated event. Read Current for a snapshot without waiting for a change.
+
       --  Nonblocking submission. Stop, close and quit discard transport work but preserve privacy changes.
       --  @param C Command copied into the queue.
-      --  @param Accepted False if full or closing.
+      --  @param Accepted False if full, closing or given a screenshot request. Use Capture for screenshots.
       procedure Send (C : Command; Accepted : out Boolean);
       --  Return the outcome of an explicit dialog save.
       --  @param Status Result of applying preferences and storing consent.
@@ -133,8 +146,11 @@ package Movies.Playback is
       --  @return View owned by the caller.
       function Current return View;
    private
+      --  An explicit save result is waiting.
       Save_Ready : Boolean := False;
+      --  Outstanding settings status.
       Save_Result : Videolib.Status_Code := Videolib.Ok;
+      --  Ordered command slots.
       Pending : Command_List;
       --  Number of queued actions.
       Count : Natural range 0 .. 65 := 0;
@@ -148,7 +164,11 @@ package Movies.Playback is
       Latest : View;
       --  Visible queue and recent files.
       Entries, Saved, Offered : Queues.Vector;
+      --  Outstanding desktop publication, removal and access notifications.
       Offer_Pending, Forget_Pending, Open_Pending : Boolean := False;
+      --  Append or coalesce a command while preserving pending privacy updates.
+      --  @param C Command submitted by Send or Capture.
+      --  @param Accepted True when retained for dispatch.
       procedure Enqueue (C : Command; Accepted : out Boolean);
       --  Retained export image.
       Export : Media.Picture;
@@ -163,7 +183,9 @@ package Movies.Playback is
    end Channel;
 
    --  Owns the sole player. Send Quit before leaving the enclosing scope.
-   --  Folder is the private state directory or null to disable persistence.
+   --  Bus must outlive the controller. Folder points to its private state directory or is null
+   --  to disable persistence. Keep the directory string valid for the lifetime of the controller.
+   --  Allow_Resume permits a matching saved position on open when recording is enabled.
    task type Controller (Bus : not null access Channel; Folder : access constant String; Allow_Resume : Boolean) is
       pragma Storage_Size (16 * 1024 * 1024);
    end Controller;

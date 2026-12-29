@@ -1,9 +1,15 @@
---  Catalogue access on the application thread.
+--  @summary
+--  Catalogue messages and localized diagnostics.
+
 with Videolib;
 
 package Movies.Localization is
+   --  Resolve messages on the application thread using the catalogue beside the executable.
+   --  Locale changes affect subsequent lookups. A missing translation falls back to the catalogue key.
+
    --  Choose system, English, Danish or German.
-   --  @param Choice Index in the language setting.
+   --  @param Choice Zero for the system locale, one for English, two for Danish or three for German.
+   --  @exception Constraint_Error Raised when Choice exceeds three.
    procedure Select_Locale (Choice : Natural);
    --  Return localized text or the stable key if the resource is missing.
    --  @param Key Catalogue identifier.

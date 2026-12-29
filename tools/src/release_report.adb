@@ -1,6 +1,8 @@
 with Evidence_Inputs;
 with Fixture_Evidence;
 with Test_Evidence;
+with Ada.Characters.Handling;
+with Ada.Strings.Unbounded;
 with Ada.Command_Line;
 with Ada.Directories;
 with Ada.Strings.Fixed;
@@ -107,6 +109,52 @@ procedure Release_Report is
       end loop;
    end Milestones;
 
+   procedure Generate_API is
+      use Project_Tools.Processes;
+      package U renames Ada.Strings.Unbounded;
+      function "+" (S : String) return Unbounded_String renames Argument;
+      Result : constant Captured_Process := Capture_Command
+        (Locate_Command ("alr"), Arguments
+           ([+"-n", +"exec", +"--", +"gnatdoc", +"-P", +"docs/api.gpr", +"--generate", +"public",
+             +"--style", +"leading", +"--warnings", +"-O", +"obj/api"]), Err_To_Out => True);
+      Diagnostics : constant String := U.To_String (Result.Output);
+      Index_Path : constant String := "obj/api/index.html";
+
+      procedure Check_Units (Folder, HTML : String) is
+      begin
+         for Source of F.List_Tree (Folder, "*.ads") loop
+            --  GNAT names a child unit with a hyphen in place of each dot.
+            declare
+               Name : String := Ada.Directories.Base_Name (U.To_String (Source));
+            begin
+               for C of Name loop
+                  if C = '-' then
+                     C := '.';
+                  end if;
+               end loop;
+               if Ada.Strings.Fixed.Index (HTML, ">" & Name & "</a>") = 0 then
+                  raise Program_Error with "GNATdoc index missing " & Name;
+               end if;
+            end;
+         end loop;
+      end Check_Units;
+   begin
+      IO.Put (Diagnostics);
+      --  GNATdoc can return success after warning about undocumented entities or ignoring a source.
+      if Result.Status /= 0 or else Ada.Strings.Fixed.Index (Diagnostics, "is not documented") /= 0
+        or else Ada.Strings.Fixed.Index (Diagnostics, "ignore file due to missing dependencies") /= 0
+      then
+         raise Program_Error with "incomplete GNATdoc output";
+      end if;
+      declare
+         HTML : constant String := Ada.Characters.Handling.To_Lower (F.Read_Raw_File (Index_Path));
+      begin
+         Check_Units ("src", HTML);
+         Check_Units ("tools/src", HTML);
+      end;
+      Evidence_Inputs.Record_Run (Index_Path, Inputs);
+   end Generate_API;
+
    Log : constant String := "alire/alr_test_local.log";
 begin
    IO.Put_Line ("Build inputs " & Inputs);
@@ -122,11 +170,7 @@ begin
             Run ("AUnit", ".", Locate_Command ("alr"), Arguments ([+"-n", +"test"]));
             Evidence_Inputs.Record_Run (Log, Inputs);
          elsif Mode = "--api" then
-            Run ("API", ".", Locate_Command ("alr"), Arguments
-                 ([+"-n", +"exec", +"--", +"gnatdoc", +"-P", +"docs/api.gpr", +"--generate", +"public",
-                   +"--style", +"leading", +"-O", +"obj/api"]));
-            F.Require_Contains ("obj/api/index.html", "Movies.Taskbar", "incomplete desktop API");
-            Evidence_Inputs.Record_Run ("obj/api/index.html", Inputs);
+            Generate_API;
          else
             Run ("proof", ".", Locate_Command ("gnatprove"), Arguments
                  ([+"-P", +"docs/proof.gpr", +"-j4", +"--level=2", +"--report=all"]));

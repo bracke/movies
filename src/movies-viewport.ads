@@ -1,5 +1,11 @@
---  Position an already aspect-corrected, oriented frame in a drawable area.
+--  @summary
+--  Aspect-preserving placement of video frames.
+
 package Movies.Viewport with Pure is
+   --  Compute an integer destination after orientation and pixel aspect correction.
+   --  The caller clips the rectangle to the drawable area. Scaling can put its origin outside the area.
+   --  A zero width or height produces an empty rectangle without allocating image storage.
+
    --  Maximum supported image dimension in pixels.
    subtype Source_Size is Positive range 1 .. 8_192;
    --  Drawable area dimension including minimized windows.

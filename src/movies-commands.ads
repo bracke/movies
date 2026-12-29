@@ -1,5 +1,5 @@
 --  @summary
---  Commands and playback snapshots with nanosecond timestamps.
+--  Playback requests, capability checks and presentation snapshots.
 
 with Ada.Strings.Unbounded;
 with Movies.Settings;
@@ -8,7 +8,10 @@ with Videolib.Timestamps;
 with Videolib.Players;
 
 package Movies.Commands is
-   --  Validate player requests and compute timeline positions.
+   --  Validate commands against a snapshot before dispatch. A session identifies an open source and
+   --  its generation changes across discontinuities. Use both values when matching asynchronous results.
+   --  Positions are in nanoseconds. Check Known before reading a timestamp. The queue count is limited to 1,000.
+   --  Each snapshot stores up to 64 choices per track kind and 128 chapter timestamps.
 
    use Ada.Strings.Unbounded;
    use type Videolib.Tick;
@@ -219,26 +222,30 @@ package Movies.Commands is
    --  @param S Current volume and mute state.
    --  @param C Enabled volume or mute action.
    --  @return Stored volume, effective device gain and mute indicator after acknowledgement.
+   --  @exception Assertion_Error C is not an enabled volume or mute action.
    function Gain_For (S : Snapshot; C : Command) return Gain_Change
      with Pre => C.Kind in Set_Volume | Adjust_Volume | Toggle_Mute and then Enabled (S, C);
    --  Resolve explicit and cyclic selection.
-   --  @param List Playable tracks in the command's source generation.
+   --  @param List Nonempty list of playable tracks in the command's source generation.
    --  @param Target One-based selection or zero to cycle.
    --  @return Index of the track to send to Videolib.
+   --  @exception Assertion_Error The list is empty or Target is outside zero through List.Count.
    function Track_Index (List : Selection; Target : Videolib.Tick) return Positive
      with Pre => List.Count > 0 and Target in 0 .. Videolib.Tick (List.Count);
 
    --  Saturating relative seek or bounded absolute seek for an enabled command.
    --  @param S Current presentation state.
-   --  @param C Seek operation.
+   --  @param C Enabled Seek_To or Seek_By operation.
    --  @return Nonnegative target in nanoseconds.
+   --  @exception Assertion_Error C is not an enabled seek action.
    function Destination (S : Snapshot; C : Command) return Videolib.Tick
      with Pre => C.Kind in Seek_To | Seek_By and then Enabled (S, C);
    --  Map a timeline coordinate without overflowing even at Tick'Last.
-   --  @param Length Known duration in nanoseconds.
-   --  @param X Offset within the track.
+   --  @param Length Known nonnegative duration in nanoseconds.
+   --  @param X Offset in the inclusive range zero through Width.
    --  @param Width Last track coordinate.
    --  @return Target rounded down.
+   --  @exception Assertion_Error Length is negative or X exceeds Width.
    function At_Pixel (Length : Videolib.Tick; X : Natural; Width : Positive) return Videolib.Tick
      with Pre => Length >= Videolib.Tick'(0) and then X <= Width;
    --  Exercise a simulated sound clock and stale-frame rejection without devices.

@@ -1,4 +1,3 @@
---  @summary
 --  Process options before constructing a window or opening a sound device.
 
 with Hostkit.Process;

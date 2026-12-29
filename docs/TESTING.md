@@ -42,6 +42,22 @@ The staging command copies the application and resources to obj/package and runs
 
 The three release_report producer commands run AUnit, GNATdoc and GNATprove. Each hashes the build inputs before and after the command and writes the input and output digests beside its artifact in a .inputs file. Only a successful live coverage run records coverage evidence. The inventory includes Movies, local pinned source trees, project files, Alire lockfiles, runtime resources, CI configuration and verification tools. Build all three Alire roots first. Regenerate evidence whenever the inventory changes. Keep each .inputs file with its output.
 
+## Public API documentation
+
+Run `tools/bin/release_report --api` after building the tools. Open `obj/api/index.html` to browse the
+application packages and the Evidence_Inputs verification library. The hosted Linux build also retains
+the generated pages in its build artifact.
+
+Use a file-level `@summary` and a separate description immediately inside each package declaration.
+Leave a blank line before the first member's documentation. With GNATdoc's leading comment style, the
+inner description supplies the rendered package overview. Document parameters, results, record fields,
+enumeration literals, exceptional conditions, ownership and state transitions where applicable.
+
+The source check requires a summary and checks public parameter and return tags. The API producer
+enables GNATdoc warnings, rejects undocumented entities or sources skipped for missing dependencies,
+and checks the index for every specification in `src` and `tools/src`. A successful run records
+the index digest. Review the rendered pages for accurate contracts and formatting.
+
 ## Review records
 
 The report requires reviewed evidence in [playback](PLAYBACK_ACCEPTANCE.md), [installation](INSTALL_ACCEPTANCE.md) and [milestones](MILESTONE_ACCEPTANCE.md) for sustained playback, native installation and full milestone acceptance respectively. Each review must identify the accepted version with the line `Accepted version VERSION` and the reviewed build with `Accepted inputs SHA256`. Use the digest printed by release_report after reviewing that exact build. Add one line per reviewed result in the form `ID PASS evidence-reference`. Use `playback` for sustained playback, `Linux`, `Windows` and `macOS` for installations and each of the 101 acceptance IDs from the plan for milestones. Missing, skipped, duplicate or unreferenced results block that gate. The report hashes the review documents. The reviewer must verify measurements, platform scope, artifact identity and approval.

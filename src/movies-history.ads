@@ -1,4 +1,6 @@
---  Single-writer local preferences and revision-checked resume positions.
+--  @summary
+--  Private preferences, recent files and resume positions.
+
 with Ada.Finalization;
 with Ada.Strings.Unbounded;
 with Hostkit.Metadata;
@@ -9,6 +11,11 @@ private with Ada.Containers.Vectors;
 private with Hostkit.Locks;
 
 package Movies.History is
+   --  Initialize one store per controller. The writer holds its exclusive lock until finalization.
+   --  Check ownership before publishing desktop history and inspect each write result. Recording needs
+   --  consent. A path and its revision identify a bookmark. At most 50 recent paths are visible among
+   --  the 500 retained positions. Settings and history reads are limited to 1 MiB and 4 MiB respectively.
+
    --  Maximum number of distinct resume records, including recent movies.
    Resume_Limit : constant := 500;
    --  State and writer lock for a single controller.
@@ -22,6 +29,7 @@ package Movies.History is
    --  @param Item Fresh store, disabled if storage cannot be secured.
    --  @param Folder Private configuration directory.
    procedure Initialize (Item : in out Store; Folder : String);
+   --  Check whether this controller can write shared state.
    --  @param Item Open store.
    --  @return True for the instance holding the exclusive history lock.
    function Owns_History (Item : Store) return Boolean;
@@ -43,11 +51,14 @@ package Movies.History is
    --  @return Validated preferences or safe defaults.
    function Options (Item : Store) return Preferences;
    --  Consent is independent of audio, geometry and other preference writes.
+   --  @enum Preserve Keep the existing recording choice.
+   --  @enum Enable Allow recording if the history store is usable.
+   --  @enum Disable Stop recording and suppress resume lookups.
    type Consent is (Preserve, Enable, Disable);
    --  Commit a settings update.
    --  @param Item Open store.
    --  @param Value Validated volume, mute and navigation preferences.
-   --  @param OK False when the settings document could not be replaced.
+   --  @param OK False on write or pruning failure. Pruning can fail after settings have been committed.
    --  @param Recording Optional consent change in the same commit.
    procedure Configure
      (Item : in out Store; Value : Preferences; OK : out Boolean; Recording : Consent := Preserve);

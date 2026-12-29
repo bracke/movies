@@ -90,6 +90,7 @@ procedure Check_All is
                end if;
             end loop;
             if Path (Path'Last - 3 .. Path'Last) = ".ads" then
+               Require_Contains (Path, "--  @summary", "missing GNATdoc summary");
                Project_Tools.Ada_Source.Require_Public_GNATdoc_Tags (Path);
             end if;
          end;

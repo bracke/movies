@@ -1,4 +1,6 @@
---  File boundary and immutable presentation data.
+--  @summary
+--  Bounded local decoding, presentation buffers and PNG export.
+
 with Ada.Strings.Unbounded;
 with Guikit.Shared_Bytes;
 with Imagelib;
@@ -9,6 +11,10 @@ with Videolib.Limits;
 with Videolib.Rendering;
 
 package Movies.Media is
+   --  Open regular local files under the session budget. Check the returned status before consuming
+   --  a decoded image. Picture values retain immutable RGBA bytes independently of the source frame.
+   --  Export uses an explicit destination and requires the confirmed revision to replace an existing PNG.
+
    --  Limits shared by inspection and playback.
    Bounds : constant Videolib.Limits.Limit_Set :=
      (Regular_Only => True, Max_Frame_Pixels => 8_388_608, Max_Output_Queue_Frames => 32,
@@ -29,9 +35,10 @@ package Movies.Media is
       Pixels : Guikit.Shared_Bytes.Bytes;
    end record;
    --  Render directly into a new immutable presentation buffer under Bounds.
-   --  @param Frame Retained source from the player.
+   --  @param Frame Retained, non-null source from the player.
    --  @param Result Empty on failure. Owns the RGBA bytes on success.
    --  @param Status Geometry, resource or renderer status.
+   --  @exception Assertion_Error Frame is null.
    procedure Present (Frame : Videolib.Frames.Frame; Result : out Picture; Status : out Videolib.Status_Code)
      with Pre => not Videolib.Frames.Is_Null (Frame);
    --  Reject URLs, nonregular files, oversized paths and final links.
@@ -62,9 +69,10 @@ package Movies.Media is
       Image : out Imagelib.Image; Status : out Videolib.Status_Code;
       Budget_Set : Videolib.Limits.Limit_Set := Bounds);
    --  Copy a fitted RGBA image into a shareable Guikit frame.
-   --  @param Image Straight RGBA from Videolib.
-   --  @param Turns Clockwise quarter turns after aspect and orientation correction.
+   --  @param Image Straight RGBA, 1 to 8,192 pixels per axis and at most 8,388,608 pixels total.
+   --  @param Turns Zero to three clockwise quarter turns after aspect and orientation correction.
    --  @return Retained frame independent of the source.
+   --  @exception Assertion_Error The rotation or source image exceeds the stated bounds.
    function Share (Image : Imagelib.Image; Turns : Natural := 0) return Picture
      with Pre => Turns <= 3 and Image.Width in 1 .. 8_192 and Image.Height in 1 .. 8_192
        and Image.Width * Image.Height <= 8_388_608;
@@ -76,7 +84,9 @@ package Movies.Media is
    --  @param Path Explicit local destination.
    --  @param Image Display pixels without UI.
    --  @param Confirmed Expected PNG revision or empty for a new file.
-   --  @return Ok after write, sync, close and publication.
+   --  @return Invalid_Argument for an invalid path or empty image, Ok after publication and cleanup,
+   --    or Io_Error on a failed write, publication or cleanup. A failed restore can leave original.png
+   --    in the private staging directory. Unexpected host exceptions propagate after a restore attempt.
    function Save
      (Path : String; Image : Imagelib.Image;
       Confirmed : Ada.Strings.Unbounded.Unbounded_String := Ada.Strings.Unbounded.Null_Unbounded_String)

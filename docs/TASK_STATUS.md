@@ -8,6 +8,19 @@ The [milestone review](MILESTONE_ACCEPTANCE.md) separates 91 historical results 
 criteria. All require current build review. See the [installation](INSTALL_ACCEPTANCE.md) and
 [playback](PLAYBACK_ACCEPTANCE.md) records for the remaining measurements.
 
+## Public API documentation
+
+All 13 application specifications and the Evidence_Inputs tool specification have summaries and
+rendered package descriptions. GNATdoc reported zero missing documentation warnings. The 23 generated
+pages had descriptions and no unprocessed tags. The source and API checks rejected a missing summary,
+an undocumented enumeration literal and an omitted specification in disposable copies.
+
+The isolated [documentation checks](TESTING.md#public-api-documentation), 19 AUnit groups, both
+fixture inventories, release checker self-test and timeline proof passed. The source edits changed the
+input digest. The earlier live coverage measurement remains specific to the snapshot below.
+
+## Earlier verification of 73bba5c
+
 With the pinned CI dependencies, the 480 × 320 live probe viewport passed Linux Vulkan smoke,
 multitrack playback, transitions and the 75-frame window test. The latter paired 74 timestamps
 with 18.25 ms peak offset. The isolated release checker accepted 4,277 of 4,744 application lines

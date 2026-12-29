@@ -1,39 +1,45 @@
---  Bounded, serializable choices for presentation and navigation.
+--  @summary
+--  Validated user preferences and keyboard bindings.
+
 private with Ada.Strings.Unbounded;
 with Glfw.Input.Keys;
 
 package Movies.Settings is
+   --  Edit a copy of Values and submit the validated draft through the controller to persist it.
+   --  Stored_Field covers numeric preferences. Recording consent and the one-time clear request travel
+   --  separately. Switches use zero and one. Shortcut bindings pair a physical key with a modifier mask.
+
    --  Persisted option index.
-   --  @enum Theme Interface color scheme.
-   --  @enum Zoom Video scale mode.
-   --  @enum Backdrop Canvas color.
-   --  @enum Font Caption typeface.
-   --  @enum Size Caption size.
-   --  @enum Ink Caption foreground.
-   --  @enum Box Caption background.
-   --  @enum Delay_Ms Signed cue timing adjustment.
-   --  @enum Seek_Seconds Relative seek increment.
-   --  @enum Recent_Limit Maximum visible recent paths.
+   --  @enum Theme Interface color scheme index, 0 to 2.
+   --  @enum Zoom Fit (0), integer magnification (1 to 4) or cropped fill (5).
+   --  @enum Backdrop Canvas color index, 0 to 2.
+   --  @enum Font Caption typeface index, 0 to 3.
+   --  @enum Size Caption size from 50 to 250 percent.
+   --  @enum Ink Caption foreground index, 0 to 3.
+   --  @enum Box Caption background index, 0 to 2.
+   --  @enum Delay_Ms Cue offset from -10,000 to 10,000 milliseconds.
+   --  @enum Seek_Seconds Relative seek increment from 1 to 600 seconds.
+   --  @enum Recent_Limit Maximum visible recent paths, 1 to 50.
    --  @enum Remaining Show time remaining.
    --  @enum Resume_Enabled Remember viewing positions.
-   --  @enum Hide_Seconds Fullscreen controls timeout.
+   --  @enum Hide_Seconds Fullscreen controls timeout from 0 to 60 seconds.
    --  @enum Audio_Language Preferred sound language.
    --  @enum Text_Language Preferred caption language.
    --  @enum Auto_Captions Enable embedded text at startup.
    --  @enum Capture_Captions Include displayed captions in PNG output.
    --  @enum Autoplay Start on open.
-   --  @enum Default_Repeat Repeat policy for new playback.
-   --  @enum Retention_Days Maximum history age.
-   --  @enum Interface_Scale Requested UI zoom in percent.
-   --  @enum Locale Interface language or system locale.
+   --  @enum Default_Repeat Repeat policy index, 0 to 2.
+   --  @enum Retention_Days Maximum history age from 0 to 365 days.
+   --  @enum Interface_Scale Requested UI zoom from 100 to 200 percent.
+   --  @enum Locale System (0), English (1), Danish (2) or German (3).
    --  @enum Default_Speed Index in the supported speed table.
-   --  @enum Default_Rotation Clockwise quarter turns on open.
-   --  @enum Balance Stereo attenuation towards one side.
-   --  @enum Audio_Delay Signed sound delay in media milliseconds.
+   --  @enum Default_Rotation Clockwise quarter turns on open, 0 to 3.
+   --  @enum Balance Stereo balance from -100 to 100.
+   --  @enum Audio_Delay Sound delay from -500 to 500 media milliseconds.
    --  @enum Preserve_Pitch Preserve pitch on speed changes.
-   --  @enum Frame_Mib Maximum decoded megapixels in binary units.
-   --  @enum Subtitle_Kib Maximum KiB of subtitle input.
-   --  @enum Queue_Frames Maximum decoded frames ahead.
+   --  @enum Frame_Mib Decoded pixel limit in units of 1,048,576 pixels, from 1 to 8.
+   --  @enum Subtitle_Kib Subtitle input limit from 64 to 4,096 KiB.
+   --  @enum Queue_Frames Decoded queue limit from 1 to 32 frames.
    --  @enum Drop_Late Skip late pictures to catch up with audio.
    --  @enum Icon_Theme Basic or high-contrast toolbar artwork.
    --  @enum Record_History Consent draft, committed to the remember preference.
@@ -45,6 +51,7 @@ package Movies.Settings is
       Preserve_Pitch, Frame_Mib, Subtitle_Kib, Queue_Frames, Drop_Late, Icon_Theme, Record_History, Clear_On_Save);
    --  Numeric options serialized in the settings document.
    subtype Stored_Field is Field range Theme .. Icon_Theme;
+   --  Choose between a toggle and a multi-value setting control.
    --  @param Key Settings row.
    --  @return True for binary switch controls.
    function Is_Switch (Key : Field) return Boolean is
@@ -55,7 +62,9 @@ package Movies.Settings is
    --  Format a playback speed.
    --  @param Quarters Playback rate in quarter units.
    --  @return Short multiplier.
+   --  @exception Constraint_Error Quarters is absent from Speeds.
    function Rate_Text (Quarters : Positive) return String;
+   --  Physical key codes shared with the window event handlers.
    package Keys renames Glfw.Input.Keys;
    --  Track language preference.
    --  @enum Automatic Use source defaults.
@@ -180,7 +189,7 @@ package Movies.Settings is
    --  @param Size Last usable windowed dimensions.
    procedure Resize (Item : in out Values; Size : Window_Size);
    --  Validate an output name before persistence.
-   --  @param Name Native sink name or empty for the default output.
+   --  @param Name Up to 255 ASCII letters, digits, dots, underscores or hyphens. Empty selects the default.
    --  @return True for an empty name or a bounded audio output identifier.
    function Valid_Output (Name : String) return Boolean;
    --  Read preferred device name.
@@ -189,13 +198,14 @@ package Movies.Settings is
    function Output_Id (Item : Values) return String;
    --  Store the selected device.
    --  @param Item Current options.
-   --  @param Name Verified sink name. Invalid IDs raise Constraint_Error.
+   --  @param Name Output identifier to copy, or empty to clear the selection.
+   --  @exception Constraint_Error Valid_Output rejects Name. The previous selection is preserved.
    procedure Set_Output (Item : in out Values; Name : String);
    --  Read shortcut assignments.
    --  @param Item Current options.
    --  @return Key assignments in command order.
    function Mapping (Item : Values) return Bindings;
-   --  Bit mask of Ctrl, Shift, Alt and Super.
+   --  Modifier bits for Ctrl (1), Shift (2), Alt (4) and Super (8).
    subtype Modifiers is Natural range 0 .. 15;
    --  One mask per shortcut.
    type Masks is array (Shortcut) of Modifiers;
@@ -214,22 +224,24 @@ package Movies.Settings is
    --  @param Value Canonical chord.
    --  @param Key Physical key.
    --  @param Mods Modifier mask.
+   --  @exception Constraint_Error The suffix after Ctrl+, Shift+, Alt+ and Super+ is not a recognized key.
    procedure Parse (Value : String; Key : out Keys.Key; Mods : out Modifiers);
    --  Validate and replace the entire shortcut map.
    --  @param Item Draft options, unchanged on invalid or duplicate bindings.
-   --  @param Map Complete assignments. Invalid maps raise Constraint_Error.
+   --  @param Map Complete assignments, indexed by shortcut.
    --  @param Mods Modifier masks for the complete map.
+   --  @exception Constraint_Error A chord is reserved, unsupported or assigned twice.
    procedure Bind (Item : in out Values; Map : Bindings; Mods : Masks := Default_Masks);
    --  Check whether a physical key is assignable.
    --  @param Key Physical key.
-   --  @return Whether this key can be assigned.
    --  @param Mods Chord modifiers.
+   --  @return True for an assignable key and modifier combination.
    function Allowed (Key : Keys.Key; Mods : Modifiers := 0) return Boolean;
    --  Translate an assigned chord into its internal dispatch key.
    --  @param Item Active options.
    --  @param Key Physical key.
-   --  @return Canonical command key or Unknown for an unbound key.
    --  @param Mods Chord modifiers.
+   --  @return Canonical command key or Unknown for an unbound key.
    function Resolve (Item : Values; Key : Keys.Key; Mods : Modifiers := 0) return Keys.Key;
    --  Look up the label for a command.
    --  @param Command Shortcut identifier.
@@ -243,9 +255,10 @@ package Movies.Settings is
    --  Assign a validated value.
    --  @param Item Choices to update. Unchanged on a range error.
    --  @param Key Setting to replace.
-   --  @param Value Stored integer. Raises Constraint_Error outside the documented range.
+   --  @param Value Integer within the limits of Key.
+   --  @exception Constraint_Error Value is outside the permitted range for Key.
    procedure Set (Item : in out Values; Key : Field; Value : Integer);
-   --  Move to an adjacent choice.
+   --  Step to an adjacent value. Cyclic choices wrap and bounded controls stop at their limits.
    --  @param Item Draft choices.
    --  @param Key Selected row.
    --  @param Forward Increase or cycle forward when true.

@@ -1,10 +1,16 @@
---  Single-slot thumbnail service independent of active playback.
+--  @summary
+--  Cancellable scrub thumbnails independent of active playback.
+
 with Ada.Strings.Unbounded;
 with Movies.Commands;
 with Movies.Media;
 with Videolib.Limits;
 
 package Movies.Previews is
+   --  A single worker serves the most recent request. Each new job invalidates the previous token and
+   --  clears the visible result. Check the result status and generation before displaying retained pixels.
+   --  The worker uses a 32-slot cache and a separate session budget of 128 MiB.
+
    --  One scrub preview request.
    --  @field Id Playback generation.
    --  @field Path Local source file.
@@ -39,6 +45,8 @@ package Movies.Previews is
    --  @field Latest Most recent request.
    --  @field Shown Last accepted result.
    protected type Mailbox is
+      --  Keep the latest drag target and discard cancelled results before the window can see them.
+
       --  Replace any pending thumbnail.
       --  @param Item Latest request. A new token replaces any supplied token.
       procedure Request (Item : Job);
@@ -64,7 +72,8 @@ package Movies.Previews is
       Shown : Result;
    end Mailbox;
 
-   --  @summary Decode scrub thumbnails until the mailbox receives a shutdown request.
+   --  Decode thumbnails up to 256 by 144 pixels. Call Cancel with Closing set before leaving scope.
+   --  Bus belongs to the window and must remain valid until the worker exits.
    task type Worker (Bus : not null access Mailbox) is
       pragma Storage_Size (8 * 1024 * 1024);
    end Worker;
