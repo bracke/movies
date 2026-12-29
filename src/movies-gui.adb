@@ -6,6 +6,7 @@ with Glfw.Windows.Native;
 with Glfw.Windows.Icon;
 with Hostkit.Resources;
 with Imagelib;
+with Textrender;
 with Glfw.Windows.Clipboard;
 with Hostkit.Fs;
 with Movies.Chooser;
@@ -297,7 +298,9 @@ package body Movies.GUI is
    function Init (Font : in out Guikit.Text.Renderer) return Boolean is
       Path : constant String := Guikit.Fonts.Default_Font_Path;
    begin
-      return Guikit.Text.Initialize (Font, Path, Guikit.Fonts.Fallback_Font_Paths (Path)) = D.Text_Render_Success;
+      return Guikit.Text.Initialize
+        (Font, Path, Guikit.Fonts.Fallback_Font_Paths (Path),
+         Options => (Mode => Textrender.Enhanced, others => <>)) = D.Text_Render_Success;
    end Init;
 
    function Clock_Text (T : Time) return String is

@@ -13,6 +13,13 @@ The [manual verification run](https://github.com/bracke/movies/actions/runs/5258
 the sustained probes. The local release checker accepted coverage, proof, AUnit, API and fixture
 evidence. Playback, installation and milestone approvals remain open.
 
+## Textrender update
+
+The development build pins Textrender `c9b7cc1` and enables enhanced grayscale rendering with
+automatic hinting. The Guikit integration patch incorporates pixel snapping and rendering options
+from `128bb82`. Historical release results predate this change. Publication remains blocked
+pending current acceptance evidence.
+
 ## Interface languages
 
 Movies uses the 16 full interface languages in Files. Locale files containing only weekday names

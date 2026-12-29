@@ -1,7 +1,8 @@
 # Dependency audit
 
-The Linux verification runs for Movies `0078d45` and `73bba5c` used the 25 public revisions in
-[ci/siblings.lock](../ci/siblings.lock) and three repository patches. Use that file for the complete
+The current build uses 25 public revisions in [ci/siblings.lock](../ci/siblings.lock)
+and three repository patches. Earlier Linux checks for Movies `0078d45` and `73bba5c` used
+Textrender `b41fb5e`. Use the lock file at each commit for the complete
 dependency list. Books and Files are design references. The table lists selected CI revisions
 and the reference checkouts observed on 2026-12-29.
 
@@ -31,7 +32,7 @@ The Hostkit revision below includes `Hostkit.Fs.Move_Exclusive` and named playba
 | jsonlib | 24a1b18a7be19bb65725d8114c4f069658ced614 | History |
 | messages | f668ce19fbd4a1264130585d5c9f340343d5f656 | Catalogue runtime |
 | shaping | 400097f2577878594de765406a394c0701a8ffec | Text layout |
-| textrender | b41fb5eea780a153e2fe2627dc3d7b44d0c14b87 | Text rasterization |
+| textrender | c9b7cc165e5dfb0522cd8afe59c3c03d34c7ac68 | Text rasterization |
 | tomllib | e79115f9a823e14435e8bee077cec7fa68f5c1be | Preferences |
 | zlib | 46fb5585bfbdadaaf160a0ca68938e01b285f126 | Compression |
 
@@ -63,6 +64,10 @@ change the build. The evidence checker hashes source inputs before and after eac
 
 Apply each patch once against its matching base in a disposable workspace. Existing local checkouts
 may already contain these changes.
+
+Movies requests Textrender's Enhanced mode with automatic hinting and grayscale coverage.
+The Guikit patch includes the text changes from [128bb82](https://github.com/bracke/guikit/commit/128bb82).
+These expose rendering options and correct glyph dimensions when positioning text on pixel boundaries.
 
 * Guikit adds a dynamic image quad and independent texture, a shared byte fill callback, bulk staging copy, storage identity checks and a slider role mapped to A11y.Roles.Slider. One dynamic image can be submitted alongside static atlas images. Dynamic limits are 8,192 pixels per dimension and 32 MiB.
 * Audiolib exposes output gain, stereo balance, device selection, pitch-preserving stretch and variable-pitch resampling at 0.25–4×.

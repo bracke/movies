@@ -400,3 +400,34 @@ index 188fa9d2409137390ba31976747d8af8b63b150c..b8f3ab82ac2bad23ac95452b9186334d
 +      Dynamic_Set           : Vk.Descriptor_Set_T := System.Null_Address;
 +      Dynamic_First         : Natural := 0;
 +      Dynamic_Pixels        : Guikit.Shared_Bytes.Bytes;
+diff --git a/src/guikit-text-build_glyphs.adb b/src/guikit-text-build_glyphs.adb
+index 77d4ad4948bf19ed2e757e1ef607c64bf34a7100..7fd84702445e4b30f25296692554a5ffe1231cd8 100644
+--- a/src/guikit-text-build_glyphs.adb
++++ b/src/guikit-text-build_glyphs.adb
+@@ -49 +49,3 @@ is
+-         return Float (Integer (Value + 0.5));
++         --  Ada already rounds ties away from zero. Adding half a pixel
++         --  here stretched even integral atlas rectangles by a pixel.
++         return Float'Rounding (Value);
+diff --git a/src/guikit-text.adb b/src/guikit-text.adb
+index 7f534827e572bc8e24ad16b79967cfe3787b037b..50c4d675bfde04f9a3e5d4dd6ba335ed83bb1956 100644
+--- a/src/guikit-text.adb
++++ b/src/guikit-text.adb
+@@ -91 +91,2 @@ package body Guikit.Text is
+-      Record_Coverage : Boolean := True)
++      Record_Coverage : Boolean := True;
++      Options         : Textrender.Rendering_Options := (others => <>))
+@@ -119,0 +121,2 @@ package body Guikit.Text is
++      R.Backend.Set_Rendering_Options ((Options with delta Stripes => Textrender.Grayscale));
++
+diff --git a/src/guikit-text.ads b/src/guikit-text.ads
+index 40b42923914ad0a1d8138f5b91ea587002355f63..6f3a82e285ce961e25080d0e281ecceacbed74f9 100644
+--- a/src/guikit-text.ads
++++ b/src/guikit-text.ads
+@@ -60,0 +61,2 @@ package Guikit.Text is
++   --  @param Options Glyph rasterization settings. The shader takes a single
++   --  coverage channel, so this renderer always uses grayscale.
+@@ -73 +75,2 @@ package Guikit.Text is
+-      Record_Coverage : Boolean := True)
++      Record_Coverage : Boolean := True;
++      Options         : Textrender.Rendering_Options := (others => <>))
