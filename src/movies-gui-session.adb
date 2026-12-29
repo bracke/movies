@@ -311,10 +311,14 @@ function Session
    type Exchange_Operation is (Register, Poll, Begin_Move, Drag_Out, Unregister);
    Window_Store : History.Store;
    Window_Id, Outgoing, Sent, Last_Seen, Last_Notice : Unbounded_String;
-   Receiving_Id : Unbounded_String := To_Unbounded_String (Incoming);
+   Restore_Number : constant Natural :=
+     (if Incoming'Length > 1 and then Incoming (Incoming'First) = 'W'
+      then Natural'Value (Incoming (Incoming'First + 1 .. Incoming'Last)) else 0);
+   Receiving_Id : Unbounded_String := To_Unbounded_String (if Restore_Number = 0 then Incoming else "");
    Window_Number, Moving : Natural := 0;
    Expires, Next_Check : Ada.Real_Time.Time := Clock;
    Destination : Unbounded_String;
+   Drop_X : Integer range -1 .. 10_000 := -1;
    procedure Exchange (Operation : Exchange_Operation; Source : Natural := 0) is separate;
 
    procedure Cleanup (Save_Window : Boolean := False) is separate;
@@ -471,11 +475,18 @@ begin
    GPU.Configure_Window_Hints (Resizable => True, Visible => True);
    Taskbar.Name_Window;
    Win := new Window;
-   select
-      Bus.Initialized (Model);
-   or
-      delay 0.250;
-   end select;
+   loop
+      select
+         Bus.Initialized (Model);
+         exit;
+      or
+         delay 0.250;
+         if Worker'Terminated then
+            Cleanup;
+            return Fail;
+         end if;
+      end select;
+   end loop;
    declare
       --  Give live probes a reproducible initial viewport on software Vulkan. The device probe
       --  subsequently exercises eight larger sizes and both fullscreen transitions.
@@ -484,12 +495,12 @@ begin
    begin
       W.Init (Native, Glfw.Size (Size.Width), Glfw.Size (Size.Height), Text ("title"));
    end;
-   if Paths.Is_Empty and then Allow_Resume then
-      Send (Restore_Session);
-   end if;
    Set_Window_Icon;
    W.Show (Native);
    Exchange (Register);
+   if Paths.Is_Empty and then Allow_Resume and then (Restore_Number = 0 or Restore_Number = Window_Number) then
+      Send (Restore_Session, Origin => Restore_Number);
+   end if;
    Assist.Start;
    Assist.Attach_Window (1, W.Native.Handle (Native));
    Drops.Watch (Native, Win.Drop'Access, 1_001);

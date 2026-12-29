@@ -1,4 +1,5 @@
 with Ada.Directories;
+with Ada.Strings.Fixed;
 with Ada.Characters.Handling;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with GNAT.OS_Lib;
@@ -125,6 +126,19 @@ package body Movies.History is
       if Folder = "" or else FS.Is_Link (Folder) then
          return Null_Unbounded_String;
       end if;
+      if Kind = Location then
+         declare
+            Lock : constant String := FS.Join (Folder, "writer.lock");
+            Probe : Hostkit.Locks.Lock;
+         begin
+            if not Ada.Directories.Exists (FS.Join (Folder, File_Name (Kind))) or else FS.Is_Link (Lock) or else
+              Hostkit.Locks.Acquire (Lock, Hostkit.Locks.Lock_Shared, False, Probe) /= Hostkit.Locks.Lock_Busy
+            then
+               Hostkit.Locks.Release (Probe);
+               return Null_Unbounded_String;
+            end if;
+         end;
+      end if;
       Read (FS.Join (Folder, File_Name (Kind)), (if Kind = Location then 256 else 4_194_304), Data, OK);
       return (if OK then Data else Null_Unbounded_String);
    exception
@@ -188,6 +202,99 @@ package body Movies.History is
       end if;
    end Prune;
 
+   Marker : constant String := "session.key";
+   function Window_File (Index : Window_Index) return String is
+     ("tabs-" & Ada.Strings.Fixed.Trim (Index'Image, Ada.Strings.Both) & ".v1");
+
+   function Session_Lock (Guard : in out Store; Folder : String) return Boolean is
+      Path : constant String := FS.Join (Folder, "session.lock");
+   begin
+      if Folder = "" or else FS.Is_Link (Folder) or else FS.Is_Link (Path) or else
+        Hostkit.Locks.Acquire (Path, Hostkit.Locks.Lock_Exclusive, True, Guard.Guard) /= Hostkit.Locks.Lock_Ok
+      then
+         return False;
+      end if;
+      Guard.Root := To_Unbounded_String (Folder);
+      return True;
+   end Session_Lock;
+
+   function Permitted (Item : in out Store; Folder : String) return Boolean is
+      Data : Name;
+      OK : Boolean;
+   begin
+      Read (FS.Join (Folder, Settings_File), 1_048_576, Data, OK);
+      if not OK or else Length (Data) = 0 then
+         return False;
+      end if;
+      Load_Settings (Item, To_String (Data));
+      return Item.Settings_OK and then Item.Remember and then
+        Settings.Get (Item.Prefs.Display, Settings.Restore_Tabs) = 1;
+   end Permitted;
+
+   procedure Join_Session (Item : in out Store; Folder : String) is
+      Guard : Store;
+      Path : constant String := FS.Join (Folder, Marker);
+   begin
+      if Session_Lock (Guard, Folder) and then Permitted (Item, Folder) and then not FS.Is_Link (Path)
+        and then (Ada.Directories.Exists (Path) or else Commit (Guard, Marker, "1"))
+      then
+         Item.Session_Key := Revision (Path);
+      end if;
+      Item.Remember := False;
+   end Join_Session;
+
+   function Joined (Item : Store) return Boolean is (Length (Item.Session_Key) > 0);
+
+   function Read_Window (Folder : String; Index : Window_Index) return Name is
+      Guard : Store;
+      Data : Name;
+      OK : Boolean;
+   begin
+      if Session_Lock (Guard, Folder) and then Permitted (Guard, Folder) then
+         Read (FS.Join (Folder, Window_File (Index)), 4_194_304, Data, OK);
+         if OK then
+            return Data;
+         end if;
+      end if;
+      return Null_Unbounded_String;
+   end Read_Window;
+
+   function Save_Window (Item : Store; Folder : String; Index : Window_Index; Data : Name) return Boolean is
+      Guard : Store;
+      Path : constant String := FS.Join (Folder, Marker);
+   begin
+      if not Joined (Item) or else not Session_Lock (Guard, Folder) then
+         return False;
+      elsif FS.Is_Link (Path) or else not Ada.Directories.Exists (Path) or else
+        Revision (Path) /= Item.Session_Key or else not Permitted (Guard, Folder)
+      then
+         return True;
+      end if;
+      return Length (Data) in 1 .. 4_194_304 and then Commit (Guard, Window_File (Index), To_String (Data));
+   end Save_Window;
+
+   function Clear_Windows (Item : Store) return Boolean is
+      Guard : Store;
+      Folder : constant String := To_String (Item.Root);
+      OK : Boolean;
+      procedure Remove (File : String) is
+         Path : constant String := FS.Join (Folder, File);
+      begin
+         OK := not FS.Is_Link (Path) and then (not Ada.Directories.Exists (Path) or else FS.Delete_File (Path))
+           and then OK;
+      end Remove;
+   begin
+      if not Owns_History (Item) or else not Session_Lock (Guard, Folder) then
+         return False;
+      end if;
+      OK := Publish (Item, Workspace, Null_Unbounded_String);
+      Remove (Marker);
+      for I in Window_Index loop
+         Remove (Window_File (I));
+      end loop;
+      return OK;
+   end Clear_Windows;
+
    procedure Initialize (Item : in out Store; Folder : String) is
       Data : Name;
       OK : Boolean;
@@ -201,6 +308,9 @@ package body Movies.History is
          if FS.Is_Link (Lock) or else Hostkit.Locks.Acquire
            (Lock, Hostkit.Locks.Lock_Exclusive, False, Item.Guard) /= Hostkit.Locks.Lock_Ok
          then
+            if not FS.Is_Link (Lock) then
+               Join_Session (Item, Folder);
+            end if;
             return;
          end if;
       end;
@@ -259,7 +369,7 @@ package body Movies.History is
          Item.Prefs := Value;
          Prune (Item, OK);
          if not Keep or Settings.Get (Value.Display, Settings.Restore_Tabs) = 0 then
-            OK := Publish (Item, Workspace, Null_Unbounded_String) and OK;
+            OK := Clear_Windows (Item) and OK;
          end if;
       end if;
    end Configure;
@@ -290,7 +400,7 @@ package body Movies.History is
 
    procedure Clear (Item : in out Store; OK : out Boolean) is
    begin
-      OK := Publish (Item, Workspace, Null_Unbounded_String) and then Save (Item, Lists.Empty_Vector, 0);
+      OK := Clear_Windows (Item) and then Save (Item, Lists.Empty_Vector, 0);
       if OK then
          Item.Records.Clear;
          Item.Visible := 0;

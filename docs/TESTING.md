@@ -20,7 +20,7 @@ Use the [locked sibling sources and integration patches](DEPENDENCIES.md#hosted-
 The lifecycle probe is Linux-only. It runs one warmup followed by 1,000 cycles of opening, pausing, exact seeking and stopping a silent Y4M file. Every 50 cycles it checks /proc/self/fd and /proc/self/task against the warmed counts. CI allows three minutes. This measures resource counts for this player path. It does not measure heap retention or graphics resources.
 
 The headless GUI exercises tab creation, wraparound shortcuts, pointer selection, closing, reopening,
-context menu actions, accessible controls and the 64-tab limit at narrow width. The lifecycle test
+context menu actions, accessible controls and 96 tabs at narrow width. The lifecycle test
 switches away from a paused seekable source with history disabled. It verifies the restored frame time,
 queue occurrence, playback speed, repeat mode, external captions and rejection of an old session command.
 
@@ -226,3 +226,16 @@ The controller suite checks a saved bookmark after clearing history or withdrawi
 Build tools/benchmark.gpr and run tools/bin/make_icon to regenerate both native icon files from the reel SVG. On Windows the Alire pre-build action embeds GLFW_ICON. The installer uses the same ICO and the disposable installation check inspects the installed executable.
 
 To check freshness in a disposable build, run the three producers, save the release report, change an application source and rerun the report. The API, AUnit and proof rows must all become BLOCKED. Restore the exact input and change only the AUnit log. Only the test row should lose its previous pass among those three.
+
+## Window and tab regression
+
+Run the tab group and headless GUI probe with the generated Y4M bars. Open 96 tabs, check that
+the plus action remains available and scroll the strip. Close a middle tab, exit, restart and
+verify that Ctrl+Shift+T restores its position. The live transfer probe supplies overlapping
+peers and checks that the preview clears when the pointer leaves.
+
+With isolated configuration and history and restoration enabled, start two windows. Give the
+second window a different queue and an empty tab. Quit both, launch without arguments and check
+that both windows return paused. Drag into the first half of the first destination tab and check
+the gold line and resulting order. Clear history while the second window is open. Close it and
+check that its old queues do not return on the next launch.

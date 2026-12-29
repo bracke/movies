@@ -10,24 +10,32 @@ criteria. All require current build review. See the [installation](INSTALL_ACCEP
 
 ## Movie tab verification
 
-Movies supports 64 open queues per window and 25 recently closed tabs. The strip handles
+Open queues grow dynamically. Ctrl+Shift+T restores up to 25 closed tabs at their former positions.
+The destination previews insertions and overlapping windows resolve by most recent focus.
+Opt-in sessions restore all registered windows paused. Each saved window is limited to 4,096
+open queues and 4 MiB. An isolated KWin restart restored two windows with different tab counts.
+Closing the second window's extra tab saved one open and one recently closed queue.
+The strip handles
 reordering, dragging out to a new or existing window, middle-click close, scroll arrows,
 wheel navigation, path tooltips and targeted drops. The picker, queue and recent list can
 open a selection in a new tab. Tab commands appear in the palette and shortcut settings.
 The [session format](STATE_FORMAT.md#movie-tab-sessions) describes opt-in restoration.
 
-The local validation build and both headless probes passed. With pinned dependencies,
+The validation build and both headless probes passed with pinned dependencies. In that workspace,
 all 20 AUnit groups, both fixture inventories, GNATdoc, the release checker self-test
-and the timeline proof passed. Linux live coverage reached 90.38% (5,367 of 5,938 lines).
+and the timeline proof passed. Linux live coverage reached 90.13% (5,534 of 6,140 lines).
 The virtual desktop run passed audio, Vulkan, multitrack and transition checks. It recorded
-34.69 ms peak transition offset and 74 paired timestamps in 75 frames with 7 ms peak offset.
-No checks were skipped in that run.
+38 ms peak transition offset and 74 paired timestamps in 75 frames with 7.25 ms peak offset.
+The negative probe without a display returned the expected skip. The required live probes passed.
+The transfer tests also cover stale window registrations, overlapping peers, cancellation on
+timeout and rejection of a competing move. A late save after clearing history was discarded.
 
 On an isolated Linux desktop, detaching created a new Movies process and moving a tab between
 two existing KWin windows produced a matching acknowledgement. A restart restored two tabs.
 Closing one and exiting saved one open and one recently closed tab. Automated tests exercised
 external subtitle transfer, rejection of malformed input, missing sources and history opt-out.
 
+The sibling development checkout of Zlib failed to compile during a separate local build.
 These results do not complete the sustained, installation or human playback acceptance checks.
 
 ## Public API documentation

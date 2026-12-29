@@ -43,13 +43,13 @@ Start without arguments for the empty window. Drop local files or press O to bro
 
 Click **+** or press **Ctrl+T** to create a tab. Use **Ctrl+Shift+O** to browse for a movie in a new tab. In the file picker, queue or recent list, **Ctrl+Enter** opens the selected movie in a new tab. The queue also offers this action on right-click. Drop files onto a tab to open them there.
 
-Each window holds up to 64 tabs. Each tab keeps its own queue, repeat mode, playback speed, rotation and track choices. Switching stops output and releases the previous player. Return to a seekable movie to see its saved frame and press **Space** to continue. Sources without seeking restart at the beginning. Volume and settings apply across the window.
+You can keep opening tabs as long as memory permits. Each tab keeps its own queue, repeat mode, playback speed, rotation and track choices. Switching stops output and releases the previous player. Return to a seekable movie to see its saved frame and press **Space** to continue. Sources without seeking restart at the beginning. Volume and settings apply across the window.
 
-Drag a tab along the strip to reorder it. Drag it out to create another window, or onto another Movies window to move it there. The source keeps the tab until the receiving window confirms the transfer. Each window runs its own player. Movies reattaches external subtitle files when their paths and revisions still match.
+Drag a tab along the strip to reorder it. Drag it out to create another window, or onto another Movies window to move it there. A gold line marks the insertion point in the destination. If windows overlap, the most recently focused destination wins. The source keeps the tab until the receiving window confirms the transfer. Each window runs its own player. Movies reattaches external subtitle files when their paths and revisions still match.
 
-Hover over a tab to see its path. Scroll the strip with the mouse wheel or arrows. Middle-click or click **×** to close. Closing the last tab leaves an empty window. Right-click a tab for the close, reopen and move actions. Repeat **Ctrl+Shift+T** to reopen up to 25 closed tabs. Use **Ctrl+P** to find tab commands and **F3** to customize shortcuts.
+Hover over a tab to see its path. Scroll the strip with the mouse wheel or arrows. Middle-click or click **×** to close. Closing the last tab leaves an empty window. Right-click a tab for the close, reopen and move actions. Repeat **Ctrl+Shift+T** to reopen up to 25 closed tabs at their previous positions. Use **Ctrl+P** to find tab commands and **F3** to customize shortcuts.
 
-To restore tabs on startup, enable **Remember history** and **Restore tabs with history** in Settings. The window that owns history saves its open and recently closed tabs on exit. Start Movies without a file to restore them. Nothing starts playing automatically. Clearing history discards the saved session and closed tabs. Disabling restoration deletes the saved session.
+To restore tabs on startup, enable **Remember history** and **Restore tabs with history** in Settings. Each registered window saves its open and recently closed tabs on exit. Restoration supports up to 16 windows and 4,096 open tabs or 4 MiB per window, whichever limit is reached first. Start Movies without a file to restore them. Nothing starts playing automatically. Clearing history discards the saved session and closed tabs. Disabling restoration deletes the saved session.
 
 ## Controls
 

@@ -8,7 +8,7 @@ begin
    if Save_Window and then (not Live or Sandbox /= "") then
       declare
          X, Y : Glfw.Size;
-         Request : Command := (Kind => Quit, others => <>);
+         Request : Command := (Kind => Quit, Origin => Window_Number, others => <>);
       begin
          if W.Full_Screen.Is_Full_Screen (Native) then
             X := Glfw.Size (Saved.Width);

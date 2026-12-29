@@ -74,6 +74,7 @@ task body Controller is
 
    --  Inactive tabs own metadata only. The decoder and image buffers belong to the visible tab.
    type Parked is record
+      Place : Positive := Positive'Last;
       Status : Snapshot;
       Queue : Queues.Vector;
       Version : History.Name;
@@ -83,8 +84,8 @@ task body Controller is
       Text : V.Track_Id := V.No_Track;
       Forget, Returning, Unloaded : Boolean := False;
    end record;
-   Slots : array (1 .. Max_Tabs) of Parked;
    package Tab_Lists is new Ada.Containers.Vectors (Positive, Parked);
+   Slots : Tab_Lists.Vector := Tab_Lists.To_Vector (1);
    Closed_Tabs : Tab_Lists.Vector;
    Tabs : Tab_State;
    Restored : Boolean := False;
@@ -426,7 +427,17 @@ begin
          Data : History.Name;
       begin
          Save_Tabs (Data);
-         if not History.Publish (Store, History.Workspace, Data) then
+         if Length (Data) = 0 or else not History.Publish (Store, History.Workspace, Data) then
+            S.Error := V.Io_Error;
+            Bus.Publish (Model);
+         end if;
+      end;
+   elsif Folder /= null and then C.Origin in History.Window_Index and then History.Joined (Store) then
+      declare
+         Data : History.Name;
+      begin
+         Save_Tabs (Data);
+         if not History.Save_Window (Store, Folder.all, C.Origin, Data) then
             S.Error := V.Io_Error;
             Bus.Publish (Model);
          end if;

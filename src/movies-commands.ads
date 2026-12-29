@@ -1,6 +1,7 @@
 --  @summary
 --  Playback requests, capability checks and presentation snapshots.
 
+with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
 with Movies.Settings;
 with Videolib;
@@ -122,18 +123,16 @@ package Movies.Commands is
    --  @param Wanted Preferred base language.
    --  @return Best matching index, the default, the first available or zero.
    function Choose (List : Selection; Wanted : Settings.Language) return Natural;
-   --  Maximum number of independent queues per window.
-   Max_Tabs : constant := 64;
    --  Current source paths indexed in tab order.
-   type Tab_Names is array (1 .. Max_Tabs) of Unbounded_String;
+   package Tab_Names is new Ada.Containers.Vectors (Positive, Unbounded_String);
    --  Tab strip published with each playback update.
    --  @field Active Current one-based tab index.
    --  @field Count Number of open tabs.
    --  @field Names Source paths in display order.
    --  @field Reopen Whether a recently closed tab is available.
    type Tab_State is record
-      Active, Count : Positive range 1 .. Max_Tabs := 1;
-      Names : Tab_Names;
+      Active, Count : Positive := 1;
+      Names : Tab_Names.Vector := Tab_Names.To_Vector (1);
       Reopen : Boolean := False;
    end record;
 
@@ -217,7 +216,7 @@ package Movies.Commands is
    --  @field Start_Paused Prepare without autoplay.
    --  @field Source Session and generation at dispatch.
    --  @field Prefs Proposed settings.
-   --  @field Origin Source tab index for reordering.
+   --  @field Origin Source tab for reordering, import position or session window number.
    type Command is record
       Kind : Action := Quit;
       Target : Videolib.Tick := 0;
@@ -225,7 +224,7 @@ package Movies.Commands is
       Start_Paused : Boolean := False;
       Source : Stamp;
       Prefs : Settings.Values;
-      Origin : Natural range 0 .. Max_Tabs := 0;
+      Origin : Natural := 0;
    end record;
 
    --  Insert a valid chapter into the ordered list.

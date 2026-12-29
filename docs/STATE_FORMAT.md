@@ -101,14 +101,21 @@ History is opt-in. H changes recording and resume, C clears the records, and J o
 
 ## Movie tab sessions
 
-Enable both `remember` and `restore_tabs` to save the history owner's window in `tabs.v1`.
-Movies restores that session on an empty launch unless `--no-resume` is set. Restored playback
-starts paused. Disabling either preference removes this file. Clearing history discards closed tabs
-and excludes the currently open movies from the next session save.
+Enable both `remember` and `restore_tabs` before opening additional windows. The history owner
+saves its window in `tabs.v1`. Secondary windows save `tabs-N.v1` using their registered numbers
+from 1 through 16. The owner starts the saved windows on an empty launch unless `--no-resume` is
+set. Playback starts paused. A child receives only its window number via `--restore-window=N`.
+Disabling either preference removes all session files. Clearing history also discards closed tabs
+and excludes the currently open movies from the next session save. A separate `session.lock`
+serializes secondary saves and erasure. Removing `session.key` invalidates pending writes from
+windows opened before a clear or opt-out.
 
-The document uses UTF-8 lines terminated by LF. The first four lines contain `Movies 1`, the open
+The document uses UTF-8 lines terminated by LF. The first four lines contain `Movies 2`, the open
 tab count, the one-based active index and the number of recently closed tabs. Open queues come first,
-then closed queues from oldest to newest. A zero item count represents an empty tab. A nonempty
+then closed queues from oldest to newest. Each closed queue starts with its former one-based tab
+position. Readers also accept `Movies 1`, which omits positions and reopens closed tabs at the end.
+Sessions hold up to 4,096 open queues and 25 closed queues per window to bound parser allocations.
+A zero item count represents an empty tab. A nonempty
 queue includes the current index, source revision, position in nanoseconds, speed in quarter units,
 repeat mode, clockwise quarter turns and the selected video, audio and text track indices. An
 optional `external` marker introduces a subtitle path and its revision. Caption visibility comes

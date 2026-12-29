@@ -113,7 +113,7 @@ package body Movies.GUI is
    function Layout (P : Popup_State; Width, Height : Positive) return Popup_Layout is separate;
    type Marks is array (1 .. 1_025) of Boolean;
    type Controls is record
-      First_Tab, Press_Tab, Hover_Tab, Drag_Tab : Natural := 0;
+      First_Tab, Press_Tab, Hover_Tab, Drag_Tab, Join_Tab : Natural := 0;
       Press_X, Press_Y : Integer := 0;
       Open_Separately : Boolean := False;
       Marked : Marks := [others => False];
@@ -185,6 +185,7 @@ package body Movies.GUI is
       Mouse_X, Mouse_Y : Float := 0.0;
       Dirty : Boolean := True;
       Lost_Focus : Boolean := False;
+      Focus_Time : Ada.Real_Time.Time := Ada.Real_Time.Clock;
       Activity : Ada.Real_Time.Time := Ada.Real_Time.Clock;
    end record;
    type Handle is access all Window;
@@ -249,6 +250,8 @@ package body Movies.GUI is
    begin
       if not Focused then
          Object.Lost_Focus := True;
+      else
+         Object.Focus_Time := Ada.Real_Time.Clock;
       end if;
       Object.Activity := Ada.Real_Time.Clock;
       Object.Dirty := True;
@@ -355,7 +358,7 @@ package body Movies.GUI is
       Left, Plus : Natural;
    end record;
    function Strip_At (S : Snapshot; UI : Controls; Width : Positive) return Strip_Layout is
-      Edge : constant Natural := (if S.Tabs.Count * 114 + 32 > Width then 28 else 0);
+      Edge : constant Natural := (if S.Tabs.Count > (Width - 32) / 114 then 28 else 0);
       Space : constant Positive := Width - 32 - 2 * Edge;
       Count : constant Positive := Positive'Min (S.Tabs.Count, Positive'Max (1, Space / 114));
       First : constant Positive := Positive'Min

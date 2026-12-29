@@ -200,7 +200,7 @@ begin
       return Rejected;
    end if;
    Press (K.Escape);
-   for I in 2 .. Max_Tabs loop
+   for I in 2 .. 96 loop
       Accessible_Action ((Kind => A11y.Hosts.Activate_Request,
                           Node => Nodes (S, UI, Width, Height).Last_Index, others => <>));
       if not Arrived (I, I) then
@@ -208,11 +208,11 @@ begin
       end if;
    end loop;
    Batch := Draw (Model, UI, 240, 180, Font);
-   if Nodes (S, UI, 240, 180).Last_Element.Enabled then
+   if not Nodes (S, UI, 240, 180).Last_Element.Enabled then
       return Rejected;
    end if;
    Dispatch ((Wheel => -1, X => 40.0, Y => 46.0, others => <>));
-   if UI.First_Tab = 0 or else Strip_At (S, UI, Width).Last /= Max_Tabs - 1 then
+   if UI.First_Tab = 0 or else Strip_At (S, UI, Width).Last /= 96 - 1 then
       return Rejected;
    end if;
    Dispatch ((Click => True, Pressed => True, X => 60.0, Y => 48.0, others => <>));
@@ -220,7 +220,7 @@ begin
    Press (K.Escape);
    Dispatch ((Wheel => 1, X => 40.0, Y => 46.0, others => <>));
    Click_Tab (Width - 8);
-   if Strip_At (S, UI, Width).Last /= Max_Tabs then
+   if Strip_At (S, UI, Width).Last /= 96 then
       return Rejected;
    end if;
    Click_Tab (8);
@@ -228,7 +228,7 @@ begin
                        Node => Nodes (S, UI, Width, Height).Last_Index - 2, others => <>));
    UI.First_Tab := 1;
    Accessible_Action ((Kind => A11y.Hosts.Activate_Request, Node => Button_Count + 2, others => <>));
-   if not Arrived (Max_Tabs, 1) then
+   if not Arrived (96, 1) then
       return Rejected;
    end if;
    Click_Tab (10, True);

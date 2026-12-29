@@ -53,7 +53,10 @@ procedure Save_Tabs (Data : out History.Name; Index : Natural := 0) is
       end loop;
    end Put;
 begin
-   Line ("Movies 1");
+   if Index = 0 and Tabs.Count > 4_096 then
+      raise Too_Large;
+   end if;
+   Line ("Movies 2");
    Line (if Index = 0 then Tabs.Count'Image else "1");
    Line (if Index = 0 then Tabs.Active'Image else "1");
    Line (if Index = 0 then Closed_Tabs.Last_Index'Image else "0");
@@ -69,6 +72,7 @@ begin
    end loop;
    if Index = 0 then
       for Slot of Closed_Tabs loop
+         Line (Slot.Place'Image);
          Put (Slot.Status, Slot.Queue, Slot.Version, Slot.Caption_Path, Slot.Caption_Version, Slot.Forget);
       end loop;
    end if;

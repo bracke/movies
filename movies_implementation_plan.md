@@ -51,15 +51,15 @@ application family as Books, Files and Archive. It is not a movie collection man
 
 - Open one or more local regular files from CLI, picker, drag/drop, recent files, desktop association.
   Folder drops and remote URLs are refused. Recognize actual contents rather than trusting extensions.
-- Each window supports up to 64 movie tabs. Only the active tab can play. Each tab owns its queue,
+- Grow the tab list dynamically. Only the active tab can play. Each tab owns its queue,
   track choices, playback rate, rotation, repeat mode and seekable position. Inactive tabs retain no
   decoder, audio device or frame buffers. Returning prepares the movie for explicit playback.
 - Provide a tab strip and Files shortcuts for new, close, reopen and cycling tabs. The tab context
-  menu also closes other tabs or tabs to the right. Reopen up to 25 recently closed tabs.
-- Support drag reordering, detaching or transferring a tab between windows, targeted file drops,
+  menu also closes other tabs or tabs to the right. Reopen 25 closed tabs in place.
+- Support reordering, detaching and positioned transfers with a visible gap and focus ordering, targeted drops,
   middle-click close, scroll arrows, wheel navigation, path tooltips and opening a selection in a new tab.
   Expose tab actions through the command palette and shortcut settings.
-- Restore open and closed queues only with history consent and explicit tab restoration enabled.
+- Restore all registered windows and queues only with history consent and explicit tab restoration enabled.
   Clear the saved session and recently closed tabs on history clear. Never autoplay a restored session.
 - Open files in the active tab.
   Opening a single new file replaces the current playback after successful preparation. Failed open

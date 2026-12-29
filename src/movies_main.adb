@@ -16,6 +16,7 @@ procedure Movies_Main is
    Hold, Literal : Boolean := False;
    Allow_Resume : Boolean := True;
    Mode : Outcome;
+   Restore : constant String := "--restore-window=";
    Transfer : constant String := "--receive-tab=";
    type Operation is (Window, Headless, Audio, Live);
    Op : Operation := Window;
@@ -69,6 +70,16 @@ begin
                return;
             elsif A = "--headless-smoke" and Argument_Count = 1 then
                Report (if Movies.Commands.Smoke then Pass else Fail);
+               return;
+            elsif Argument_Count = 1 and then A'Length in Restore'Length + 1 .. Restore'Length + 2
+              and then A (1 .. Restore'Length) = Restore
+              and then (for all Ch of A (Restore'Length + 1 .. A'Last) => Ch in '0' .. '9')
+              and then Natural'Value (A (Restore'Length + 1 .. A'Last)) in 1 .. 16
+            then
+               Mode := Run (Paths, True, False, True, "W" & A (Restore'Length + 1 .. A'Last));
+               if Mode /= Pass then
+                  Set_Exit_Status (Failure);
+               end if;
                return;
             elsif Argument_Count = 1 and then A'Length in Transfer'Length + 1 .. 80
               and then A (1 .. Transfer'Length) = Transfer

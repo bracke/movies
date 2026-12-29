@@ -2,6 +2,8 @@ separate (Movies.Playback.Controller)
 procedure Parse_Tabs (Data : History.Name; Importing : Boolean; Valid : out Boolean) is
    Cursor : Positive := 1;
    Invalid : exception;
+   Positioned : Boolean;
+   Place : Positive := Positive'Last;
    Parsed : Tab_Lists.Vector;
    Count, Active, Closed : Natural;
 
@@ -77,31 +79,45 @@ procedure Parse_Tabs (Data : History.Name; Importing : Boolean; Valid : out Bool
             raise Invalid;
          end if;
       end if;
+      Slot.Place := Place;
       Parsed.Append (Slot);
    end Get;
 begin
    Valid := False;
-   if Length (Data) > 4_194_304 or else Line /= "Movies 1" then
+   if Length (Data) > 4_194_304 then
       return;
    end if;
+   declare
+      Header : constant String := Line;
+   begin
+      Positioned := Header = "Movies 2";
+      if not Positioned and Header /= "Movies 1" then
+         return;
+      end if;
+   end;
    Count := Positive'Value (Line);
    Active := Positive'Value (Line);
    Closed := Natural'Value (Line);
-   if Count > Max_Tabs or Active > Count or Closed > 25 or (Importing and (Count /= 1 or Closed /= 0)) then
+   if Count > 4_096 or Active > Count or Closed > 25 or (Importing and (Count /= 1 or Closed /= 0)) then
       return;
    end if;
    for I in 1 .. Count + Closed loop
+      if Positioned and I > Count then
+         Place := Positive'Value (Line);
+      end if;
       Get;
    end loop;
    if Cursor <= Length (Data) then
       return;
    end if;
    if Importing then
-      Slots (Tabs.Count + 1) := Parsed.First_Element;
+      Slots.Append (Parsed.First_Element);
    else
       Tabs := (Count => Count, Active => Active, Reopen => Closed > 0, others => <>);
+      Tabs.Names := Tab_Names.To_Vector (Ada.Containers.Count_Type (Count));
+      Slots.Clear;
       for I in 1 .. Count loop
-         Slots (I) := Parsed (I);
+         Slots.Append (Parsed.Element (I));
          if Slots (I).Status.Index > 0 then
             Tabs.Names (I) := Slots (I).Queue (Slots (I).Status.Index).Path;
          end if;

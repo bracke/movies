@@ -46,18 +46,28 @@ procedure Change_Tab is
          if Closed_Tabs.Last_Index = 25 then
             Closed_Tabs.Delete_First;
          end if;
-         Closed_Tabs.Append (Slots (I));
+         Slots (I).Place := I;
+         Closed_Tabs.Append (Slots.Element (I));
          Tabs.Reopen := True;
       end if;
-      for J in I .. Tabs.Count - 1 loop
-         Slots (J) := Slots (J + 1);
-         Tabs.Names (J) := Tabs.Names (J + 1);
-      end loop;
-      Slots (Tabs.Count) := (others => <>);
-      Tabs.Names (Tabs.Count) := Null_Unbounded_String;
+      Slots.Delete (I);
+      Tabs.Names.Delete (I);
+      if Slots.Is_Empty then
+         Slots.Append (Parked'(others => <>));
+         Tabs.Names.Append (Null_Unbounded_String);
+      end if;
       Tabs.Count := Positive'Max (1, Tabs.Count - 1);
       Tabs.Active := (if I < Tabs.Active then Tabs.Active - 1 else Positive'Min (Tabs.Active, Tabs.Count));
    end Remove;
+
+   procedure Insert_Tab (Item : Parked; Place : Natural := 0) is
+      At_Index : constant Positive := (if Place in 1 .. Tabs.Count then Place else Tabs.Count + 1);
+   begin
+      Slots.Insert (At_Index, Item);
+      Tabs.Names.Insert (At_Index, Null_Unbounded_String);
+      Tabs.Count := Slots.Last_Index;
+      Tabs.Active := At_Index;
+   end Insert_Tab;
 
    procedure Prepare_Restored (Slot : in out Parked) is
       Old : Snapshot renames Slot.Status;
@@ -205,10 +215,15 @@ begin
          return;
       end if;
    elsif C.Kind = Restore_Session then
-      if Folder = null or else not S.Remember or else Settings.Get (Prefs, Settings.Restore_Tabs) = 0 then
+      if Folder = null or else Settings.Get (Prefs, Settings.Restore_Tabs) = 0 then
+         return;
+      elsif C.Origin in History.Window_Index and then History.Joined (Store) then
+         Parse_Tabs (History.Read_Window (Folder.all, C.Origin), False, Valid);
+      elsif S.Remember and C.Origin = 0 then
+         Parse_Tabs (History.Fetch (Folder.all, History.Workspace), False, Valid);
+      else
          return;
       end if;
-      Parse_Tabs (History.Fetch (Folder.all, History.Workspace), False, Valid);
       if not Valid then
          return;
       end if;
@@ -250,27 +265,26 @@ begin
          end;
       when Open_Tab =>
          if C.Target = 0 then
-            Tabs.Count := Tabs.Count + 1;
-            Tabs.Active := Tabs.Count;
+            Insert_Tab ((others => <>));
          else
             Tabs.Active := Target;
          end if;
       when Import_Tab =>
-         if Tabs.Count = 1 and S.State = Empty and Slots (1).Status.State = Empty then
-            Slots (1) := Slots (2);
-            Slots (2) := (others => <>);
-         else
-            Tabs.Count := Tabs.Count + 1;
-            Tabs.Active := Tabs.Count;
-         end if;
-      when New_Tab | Reopen_Tab =>
-         Tabs.Count := Tabs.Count + 1;
-         Tabs.Active := Tabs.Count;
-         if C.Kind = Reopen_Tab then
-            Slots (Tabs.Active) := Closed_Tabs.Last_Element;
-            Closed_Tabs.Delete_Last;
-            Tabs.Reopen := not Closed_Tabs.Is_Empty;
-         end if;
+         declare
+            Item : constant Parked := Slots.Last_Element;
+         begin
+            Slots.Delete_Last;
+            if Tabs.Count = 1 and S.State = Empty and Slots (1).Status.State = Empty then
+               Slots.Replace_Element (1, Item);
+            else
+               Insert_Tab (Item, C.Origin);
+            end if;
+         end;
+      when New_Tab => Insert_Tab ((others => <>));
+      when Reopen_Tab =>
+         Insert_Tab (Closed_Tabs.Last_Element, Closed_Tabs.Last_Element.Place);
+         Closed_Tabs.Delete_Last;
+         Tabs.Reopen := not Closed_Tabs.Is_Empty;
       when Select_Tab => Tabs.Active := Target;
       when Close_Tab | Finish_Move => Remove (Target);
       when Close_Right | Close_Others =>

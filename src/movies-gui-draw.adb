@@ -82,7 +82,10 @@ is
          Put (X + Size - 20, 37, 19, "×", D.Muted_Text_Color);
          X := X + Size;
       end loop;
-      Put (X + 8, 37, 22, "+", (if S.Tabs.Count < Max_Tabs then D.Text_Color else D.Muted_Text_Color));
+      if UI.Join_Tab in L.First .. L.Last + 1 then
+         Box (L.Left + (UI.Join_Tab - L.First) * Size, 34, 3, Tab_Height, D.Accent_Gold_Color);
+      end if;
+      Put (X + 8, 37, 22, "+", D.Text_Color);
    end Draw_Tabs;
    procedure Setting (Y, Divide : Natural; Value : String) is
       use Settings;

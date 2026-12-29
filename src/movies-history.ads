@@ -114,6 +114,24 @@ package Movies.History is
    --  @param Path Reopened source with current revision.
    --  @param State Track choices to update only for IDs still available.
    procedure Restore_Tracks (Item : Store; Path : String; State : in out Commands.Snapshot);
+   --  Numbered windows registered for interprocess tab exchange.
+   subtype Window_Index is Positive range 1 .. 16;
+   --  Read a secondary window while session restoration is enabled.
+   --  @param Folder Private application state directory.
+   --  @param Index Registered window number.
+   --  @return Bounded workspace data or an empty string.
+   function Read_Window (Folder : String; Index : Window_Index) return Name;
+   --  Check whether this secondary window joined the current session.
+   --  @param Item Window's read-only preferences.
+   --  @return True when consent was present at startup.
+   function Joined (Item : Store) return Boolean;
+   --  Save a secondary window under the session lock after rechecking consent.
+   --  @param Item Store initialized by this window.
+   --  @param Folder Private application state directory.
+   --  @param Index Registered window number.
+   --  @param Data Serialized workspace.
+   --  @return False on a storage failure.
+   function Save_Window (Item : Store; Folder : String; Index : Window_Index; Data : Name) return Boolean;
    --  Read a recent local path.
    --  @param Item Open store.
    --  @param Index One-based, newest first.
@@ -129,7 +147,7 @@ private
    package Lists is new Ada.Containers.Vectors (Positive, Bookmark);
    type Store is new Ada.Finalization.Limited_Controlled with record
       Guard : Hostkit.Locks.Lock;
-      Root : Name;
+      Root, Session_Key : Name;
       Remember, Settings_OK, History_OK : Boolean := False;
       Prefs : Preferences;
       Records : Lists.Vector;
