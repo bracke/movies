@@ -33,6 +33,9 @@ procedure Exchange (Operation : Exchange_Operation; Source : Natural := 0) is
       X : Integer;
    begin
       Fraction := Natural'Value (Field (Data, 10));
+      if Right_To_Left then
+         Fraction := 10_000 - Fraction;
+      end if;
       X := Integer (Long_Long_Float (Fraction) * Long_Long_Float (Width) / 10_000.0);
       return Natural'Min (L.Last + 1, L.First + Integer'Max (0, X - L.Left + L.Size / 2) / L.Size);
    exception

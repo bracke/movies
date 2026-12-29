@@ -1,3 +1,4 @@
+with Ada.Characters.Handling;
 separate (Movies.GUI)
 procedure Populate (P : in out Popup_State; S : Snapshot) is
    use Settings;
@@ -6,6 +7,9 @@ procedure Populate (P : in out Popup_State; S : Snapshot) is
    begin
       Items.Append (Search.Item'
         (Id => K.Key'Pos (Code), Identifier => To_Unbounded_String (Identifier),
+         Description => (if P.Kind = Palette then
+                            To_Unbounded_String (Text ("palette." & Ada.Characters.Handling.To_Lower (Identifier)))
+                         else Null_Unbounded_String),
          Label => To_Unbounded_String (Name), Shortcut => To_Unbounded_String (Hint),
          Enabled => Allowed (S, Code), others => <>));
    end Add;
@@ -62,7 +66,7 @@ begin
          Include (Exit_App);
       end if;
    end if;
-   P.Items := Search.Search (To_String (P.Query), Items);
+   P.Items := Search.Search (To_String (P.Query), Items, Folding.Fold_Case'Access);
    P.Index := 1;
    P.First := 1;
    if P.Kind /= Palette then

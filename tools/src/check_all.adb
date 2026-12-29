@@ -2,6 +2,7 @@ with Fixture_Evidence;
 with Test_Evidence;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
+with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Strings.Fixed;
 with Project_Tools.Processes;
 with Project_Tools.Ada_Source;
@@ -31,37 +32,48 @@ procedure Check_All is
       end if;
    end Verify_Parser;
 
-   function Localized (Catalog, Key : String) return Boolean is
-     (Ada.Strings.Fixed.Count (Catalog, ASCII.LF & "en" & Key) = 1 and then
-      Ada.Strings.Fixed.Count (Catalog, ASCII.LF & "da" & Key) = 1 and then
-      Ada.Strings.Fixed.Count (Catalog, ASCII.LF & "de" & Key) = 1);
-
    procedure Catalogues is
+      package Sets is new Ada.Containers.Indefinite_Ordered_Sets (String);
+      subtype Code is String (1 .. 2);
+      Languages : constant array (Positive range <>) of Code :=
+        ["en", "da", "de", "ar", "es", "fa", "fi", "fr", "he", "it", "nb", "nl", "pt", "sv", "ur", "yi"];
+      Seen, Keys : Sets.Set;
       File : Ada.Text_IO.File_Type;
-      Catalog : constant String := "share/catalogs/movies.catalog";
-      Contents : constant String := ASCII.LF & Read_Raw_File (Catalog);
+      function Complete (Key : String) return Boolean is
+        (for all Tag of Languages => Seen.Contains (Tag & Key));
    begin
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Catalog);
+      Seen.Insert ("en.help");
+      if Complete (".help") then
+         raise Program_Error with "incomplete catalogue accepted";
+      end if;
+      Seen.Clear;
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "share/catalogs/movies.catalog");
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
             Line : constant String := Ada.Text_IO.Get_Line (File);
             Mark : constant Natural := Ada.Strings.Fixed.Index (Line, " = ");
          begin
-            if Line'Length > 3 and then Line (1 .. 3) in "en." | "da." | "de." then
-               if Mark < 5 or Mark + 2 >= Line'Last then
-                  raise Program_Error with "empty message";
+            if Line /= "default_locale = en" and then Line /= "" then
+               if Mark < 5 or else Mark + 2 >= Line'Last or else Line (3) /= '.'
+                 or else (for all Tag of Languages => Tag /= Line (1 .. 2))
+               then
+                  raise Program_Error with "invalid catalogue entry " & Line;
+               elsif (for some C of Line (Mark + 3 .. Line'Last) => C in '{' | '}') then
+                  raise Program_Error with "unexpected message argument for " & Line (1 .. Mark - 1);
+               elsif Seen.Contains (Line (1 .. Mark - 1)) then
+                  raise Program_Error with "duplicate translation for " & Line (1 .. Mark - 1);
                end if;
-               --  Movies passes no arguments to Messages.Runtime. A placeholder would fail at render time.
-               if (for some C of Line (Mark + 3 .. Line'Last) => C in '{' | '}') then
-                  raise Program_Error with "unexpected message argument for " & Line (3 .. Mark - 1);
-               end if;
-               if not Localized (Contents, Line (3 .. Mark + 2)) then
-                  raise Program_Error with "missing or duplicate translation for " & Line (3 .. Mark - 1);
-               end if;
+               Seen.Insert (Line (1 .. Mark - 1));
+               Keys.Include (Line (3 .. Mark - 1));
             end if;
          end;
       end loop;
       Ada.Text_IO.Close (File);
+      for Key of Keys loop
+         if not Complete (Key) then
+            raise Program_Error with "incomplete translations for " & Key;
+         end if;
+      end loop;
    end Catalogues;
 
    function Current_Table (Generated, Stored : String) return Boolean is
@@ -115,9 +127,7 @@ begin
    then
       raise Program_Error with "unexpected soak fixture";
    end if;
-   if Localized (ASCII.LF & "en.help = help" & ASCII.LF & "da.help = hjælp", ".help = ") or else
-     Current_Table ("generated", "stale")
-   then
+   if Current_Table ("generated", "stale") then
       raise Program_Error with "release resource verification regression";
    end if;
    Catalogues;

@@ -51,6 +51,13 @@ Hover over a tab to see its path. Scroll the strip with the mouse wheel or arrow
 
 To restore tabs on startup, enable **Remember history** and **Restore tabs with history** in Settings. Each registered window saves its open and recently closed tabs on exit. Restoration supports up to 16 windows and 4,096 open tabs or 4 MiB per window, whichever limit is reached first. Start Movies without a file to restore them. Nothing starts playing automatically. Clearing history discards the saved session and closed tabs. Disabling restoration deletes the saved session.
 
+## Languages
+
+Press Ctrl+, to choose the interface language and independent preferences for audio and subtitles.
+Movies follows the system language by default and falls back to English for unsupported locales.
+The 16 interface languages match Files. They are English, Danish, German, Arabic, Spanish, Persian, Finnish, French, Hebrew, Italian, Norwegian Bokmål, Dutch, Portuguese, Swedish, Urdu and Yiddish.
+Arabic, Hebrew, Persian, Urdu and Yiddish use a right-to-left layout. Video keeps its original orientation.
+
 ## Controls
 
 | Key | Action |
@@ -91,7 +98,13 @@ The top toolbar has Open, Add, Queue, Save PNG and Media details on the left, wi
 
 Right-click the picture, timeline, toolbar, playback buttons or a queue entry for actions specific to that target. The Menu key and Shift+F10 open the same actions for the focused control. Escape or a click outside dismisses the popup. Use the mouse wheel, arrows, Home, End or Page Up and Page Down to navigate. Enter or a click runs an available action.
 
-Ctrl+P or F1 opens the searchable command palette. Type part of a name, command ID or shortcut to filter the list. P alone saves a screenshot. Press F3 to edit shortcuts. Select an action with Enter or a click, then press the new key with any combination of Ctrl, Shift, Alt and Super. System shortcuts can be intercepted by the desktop. Conflicts show the action already using the key. Escape cancels capture or discards the draft, Home restores defaults and Ctrl+S or F3 saves. The table above lists defaults.
+**Ctrl+P** or **F1** opens the command palette. Search by name, description, command ID or shortcut.
+Use the mouse wheel, arrow keys, Page Up or Page Down to move the highlight. Home and End jump
+to the first and last results. Press Enter or click a row to run the command. Dimmed commands
+are unavailable in the current playback state. Ctrl+Backspace removes a word. Escape or the
+close button dismisses the palette. P alone saves a screenshot.
+
+Press F3 to edit shortcuts. Select an action with Enter or a click, then press the new key with any combination of Ctrl, Shift, Alt and Super. System shortcuts can be intercepted by the desktop. Conflicts show the action already using the key. Escape cancels capture or discards the draft, Home restores defaults and Ctrl+S or F3 saves. The table above lists defaults.
 
 In the queue use the same navigation keys and Enter to choose an entry. Each occurrence keeps its identity when reordered, even for repeated copies of one path.
 

@@ -22,11 +22,7 @@ begin
          L : constant Popup_Layout := Layout (P, Width, Height);
       begin
          if P.Kind = Palette then
-            List.Append (D.Accessibility_Node'
-              (Role => D.Role_Text_Input, Name => Text ("commands") & " " & P.Query, X => L.X, Y => L.Y,
-               Width => L.W, Height => L.Header, Focused => P.Items.Is_Empty,
-               Description => To_Unbounded_String (if P.Items.Is_Empty then Text ("palette.empty") else ""),
-               others => <>));
+            return Build_Palette (S, P, Width, Height).Nodes;
          end if;
          for I in L.First .. L.Last loop
             declare

@@ -32,7 +32,11 @@ with Guikit.Text;
 with Guikit.Glyph_Icons;
 with Guikit.Layout;
 with Guikit.Widgets;
+with Guikit.Mirroring;
 with Guikit.Palette;
+with Guikit.Command_Palette;
+with Guikit.Unicode_Folding;
+with I18N.Normalization;
 with Guikit.Utf8;
 with Guikit.Vulkan;
 with Hostkit.Host;
@@ -98,6 +102,11 @@ package body Movies.GUI is
      (Closed, Palette, Canvas, Transport, Sound, Subtitles_Menu, File_Actions, Picture, Queue_Actions,
       Queue_Row, Inspector_Row, Tab_Menu);
    package Search renames Guikit.Palette;
+   package Panel renames Guikit.Command_Palette;
+   function Compose (Value : String) return String is
+     (if I18N.Normalization.Available then I18N.Normalization.Normalize (Value, I18N.Normalization.NFC) else Value);
+   package Folding is new Guikit.Unicode_Folding (Compose);
+   Line_Size : constant Positive := Guikit.Layout.Reference_Line_Height;
    type Popup_State is record
       Kind : Surface := Closed;
       Anchor_X, Anchor_Y : Natural := 0;
@@ -108,6 +117,8 @@ package body Movies.GUI is
    end record;
    type Popup_Layout is record
       X, Y, W, H, Header : Natural;
+      Row_Size : Positive := 28;
+      Rows_X, Rows_Width : Natural := 0;
       First, Last : Natural;
    end record;
    function Layout (P : Popup_State; Width, Height : Positive) return Popup_Layout is separate;
@@ -428,6 +439,12 @@ package body Movies.GUI is
      (if P.Kind in Queue_Row | Inspector_Row | Tab_Menu then P.Items (I).Enabled
       else Allowed (S, K.Key'Val (P.Items (I).Id)));
 
+   type Palette_Frame is record
+      Boxes : D.Rectangle_Command_Vectors.Vector;
+      Labels : D.Text_Command_Vectors.Vector;
+      Nodes : D.Accessibility_Node_Vectors.Vector;
+   end record;
+   function Build_Palette (S : Snapshot; P : Popup_State; Width, Height : Positive) return Palette_Frame is separate;
    procedure Populate (P : in out Popup_State; S : Snapshot) is separate;
    function Dialog (UI : Controls) return Boolean is
      (UI.Editing or (UI.Panel = Remapping and not UI.Rows.Is_Empty));

@@ -220,12 +220,36 @@ procedure Movies_Tests is
       end;
       declare
          Tracks : Selection;
+         Languages : Values;
+         Codes : constant array (English .. Language'Last) of String (1 .. 3) :=
+           ["eng", "dan", "deu", "ara", "spa", "fas", "fin", "fra", "heb", "ita", "nob", "nld", "por",
+            "swe", "urd", "yid"];
       begin
          Assert (Choose (Tracks, German) = 0, "empty track list");
          Assert (Identify ("en-US") = English and Identify ("ENG") = English, "English aliases");
          Assert (Identify ("da_DK") = Danish and Identify ("dan") = Danish, "Danish aliases");
          Assert (Identify ("deu") = German and Identify ("GER") = German, "German aliases");
          Assert (Identify ("engx") = Automatic and Identify ("und") = Automatic, "unknown language");
+         Assert (Language'Pos (English) = 1 and Language'Pos (Danish) = 2 and Language'Pos (German) = 3,
+                 "legacy language settings");
+         Assert (Identify ("per") = Persian and Identify ("fre") = French and Identify ("dut") = Dutch
+                 and Identify ("iw") = Hebrew and Identify ("ji") = Yiddish and Identify ("no_NO") = Norwegian,
+                 "alternate language codes");
+         for L in Codes'Range loop
+            Assert (Identify (Language_Code (L) & "-XX") = L and Identify (Codes (L)) = L, L'Image);
+            for K in Field loop
+               if K in Locale | Audio_Language | Text_Language then
+                  Set (Languages, K, Language'Pos (L));
+                  Assert (Get (Languages, K) = Language'Pos (L), K'Image);
+               end if;
+            end loop;
+            Movies.Localization.Select_Locale (Get (Languages, Locale));
+            Assert (Movies.Localization.Right_To_Left = (L in Arabic | Persian | Hebrew | Urdu | Yiddish),
+                    "layout direction " & L'Image);
+            Assert (Movies.Localization.Text ("commands") /= "commands" and Language_Name (L)'Length > 0,
+                    "language catalogue " & L'Image);
+         end loop;
+         Movies.Localization.Select_Locale (0);
          Tracks.Count := 3;
          Tracks.Languages := [1 => English, 2 => Danish, 3 => English, others => Automatic];
          Assert (Choose (Tracks, German) = 1, "first playable fallback");

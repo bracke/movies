@@ -7,10 +7,13 @@ package Movies.Localization is
    --  Resolve messages on the application thread using the catalogue beside the executable.
    --  Locale changes affect subsequent lookups. A missing translation falls back to the catalogue key.
 
-   --  Choose system, English, Danish or German.
-   --  @param Choice Zero for the system locale, one for English, two for Danish or three for German.
-   --  @exception Constraint_Error Raised when Choice exceeds three.
+   --  Choose the system locale or an explicit interface language.
+   --  @param Choice Zero for the system locale or the position in Movies.Settings.Language.
+   --  @exception Constraint_Error Raised when Choice exceeds the last language index.
    procedure Select_Locale (Choice : Natural);
+   --  Determine the reading direction of the selected interface language.
+   --  @return True for Arabic, Persian, Hebrew, Urdu and Yiddish.
+   function Right_To_Left return Boolean;
    --  Return localized text or the stable key if the resource is missing.
    --  @param Key Catalogue identifier.
    --  @return Display text.

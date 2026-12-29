@@ -96,6 +96,29 @@ package body Movies.Settings is
      (if Command = Settings_Panel then Text ("settings.button")
       else Text ("shortcut." & Ada.Characters.Handling.To_Lower (Command'Image)));
 
+   function Language_Code (Value : Language) return String is
+     (case Value is
+         when Automatic => "",
+         when English => "en",
+         when Danish => "da",
+         when German => "de",
+         when Arabic => "ar",
+         when Spanish => "es",
+         when Persian => "fa",
+         when Finnish => "fi",
+         when French => "fr",
+         when Hebrew => "he",
+         when Italian => "it",
+         when Norwegian => "nb",
+         when Dutch => "nl",
+         when Portuguese => "pt",
+         when Swedish => "sv",
+         when Urdu => "ur",
+         when Yiddish => "yi");
+
+   function Language_Name (Value : Language) return String is
+     (Text ("pref." & Ada.Characters.Handling.To_Lower (Value'Image)));
+
    function Identify (Tag : String) return Language is
       Name : String (1 .. 3) := [others => ' '];
       N : Natural := 0;
@@ -108,9 +131,30 @@ package body Movies.Settings is
          N := N + 1;
          Name (N) := Ada.Characters.Handling.To_Lower (C);
       end loop;
-      return (if Name in "en " | "eng" then English
-              elsif Name in "da " | "dan" then Danish
-              elsif Name in "de " | "deu" | "ger" then German else Automatic);
+      if N = 2 then
+         for Value in English .. Language'Last loop
+            if Language_Code (Value) = Name (1 .. 2) then
+               return Value;
+            end if;
+         end loop;
+      end if;
+      return (if Name = "eng" then English
+              elsif Name = "dan" then Danish
+              elsif Name in "deu" | "ger" then German
+              elsif Name = "ara" then Arabic
+              elsif Name = "spa" then Spanish
+              elsif Name in "fas" | "per" then Persian
+              elsif Name = "fin" then Finnish
+              elsif Name in "fra" | "fre" then French
+              elsif Name in "heb" | "iw " then Hebrew
+              elsif Name = "ita" then Italian
+              elsif Name in "nob" | "nor" | "no " then Norwegian
+              elsif Name in "nld" | "dut" then Dutch
+              elsif Name = "por" then Portuguese
+              elsif Name = "swe" then Swedish
+              elsif Name = "urd" then Urdu
+              elsif Name in "yid" | "ji " then Yiddish
+              else Automatic);
    end Identify;
 
    function Rate_Text (Quarters : Positive) return String is
@@ -137,10 +181,10 @@ package body Movies.Settings is
       Remaining => (0, 1, 1, True),
       Resume_Enabled => (0, 1, 1, True),
       Hide_Seconds => (0, 60, 1, False),
-      Audio_Language | Text_Language => (0, Language'Pos (Language'Last), 1, True),
+      Locale | Audio_Language | Text_Language => (0, Language'Pos (Language'Last), 1, True),
       Default_Repeat => (0, 2, 1, True),
       Retention_Days => (0, 365, 1, False),
-      Interface_Scale => (100, 200, 25, False), Locale | Default_Rotation => (0, 3, 1, True),
+      Interface_Scale => (100, 200, 25, False), Default_Rotation => (0, 3, 1, True),
       Default_Speed => (1, 8, 1, True), Balance => (-100, 100, 5, False),
       Audio_Delay => (-500, 500, 10, False), Frame_Mib => (1, 8, 1, False),
       Subtitle_Kib => (64, 4_096, 64, False), Queue_Frames => (1, 32, 1, False),
@@ -217,7 +261,7 @@ package body Movies.Settings is
                          when 0 => Text ("pref.duration"),
                          when others => Text ("pref.time_left"));
             when Locale | Audio_Language | Text_Language =>
-               return Text ("pref." & Ada.Characters.Handling.To_Lower (Language'Val (N)'Image));
+               return Language_Name (Language'Val (N));
             when Default_Repeat =>
                return Text (case N is
                               when 0 => "repeat.ONCE",

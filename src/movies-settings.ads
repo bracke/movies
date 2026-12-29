@@ -31,7 +31,7 @@ package Movies.Settings is
    --  @enum Default_Repeat Repeat policy index, 0 to 2.
    --  @enum Retention_Days Maximum history age from 0 to 365 days.
    --  @enum Interface_Scale Requested UI zoom from 100 to 200 percent.
-   --  @enum Locale System (0), English (1), Danish (2) or German (3).
+   --  @enum Locale System (0) or an explicit interface language in Language order.
    --  @enum Default_Speed Index in the supported speed table.
    --  @enum Default_Rotation Clockwise quarter turns on open, 0 to 3.
    --  @enum Balance Stereo balance from -100 to 100.
@@ -68,12 +68,35 @@ package Movies.Settings is
    function Rate_Text (Quarters : Positive) return String;
    --  Physical key codes shared with the window event handlers.
    package Keys renames Glfw.Input.Keys;
-   --  Track language preference.
+   --  Interface and track languages in persisted order. Append new languages at the end.
    --  @enum Automatic Use source defaults.
    --  @enum English Prefer English.
    --  @enum Danish Prefer Danish.
    --  @enum German Prefer German.
-   type Language is (Automatic, English, Danish, German);
+   --  @enum Arabic Prefer Arabic.
+   --  @enum Spanish Prefer Spanish.
+   --  @enum Persian Prefer Persian.
+   --  @enum Finnish Prefer Finnish.
+   --  @enum French Prefer French.
+   --  @enum Hebrew Prefer Hebrew.
+   --  @enum Italian Prefer Italian.
+   --  @enum Norwegian Prefer Norwegian Bokmal.
+   --  @enum Dutch Prefer Dutch.
+   --  @enum Portuguese Prefer Portuguese.
+   --  @enum Swedish Prefer Swedish.
+   --  @enum Urdu Prefer Urdu.
+   --  @enum Yiddish Prefer Yiddish.
+   type Language is
+     (Automatic, English, Danish, German, Arabic, Spanish, Persian, Finnish, French,
+      Hebrew, Italian, Norwegian, Dutch, Portuguese, Swedish, Urdu, Yiddish);
+   --  Return the catalogue tag for a language.
+   --  @param Value Explicit language or Automatic.
+   --  @return Two-letter code or an empty string for Automatic.
+   function Language_Code (Value : Language) return String;
+   --  Display the language in the selected interface locale.
+   --  @param Value Language or automatic selection.
+   --  @return Localized preference label.
+   function Language_Name (Value : Language) return String;
    --  Normalize a track language tag.
    --  @param Tag ISO 639 or BCP 47 track language.
    --  @return Supported base language, or Automatic when unknown.

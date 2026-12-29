@@ -13,6 +13,31 @@ The [manual verification run](https://github.com/bracke/movies/actions/runs/5258
 the sustained probes. The local release checker accepted coverage, proof, AUnit, API and fixture
 evidence. Playback, installation and milestone approvals remain open.
 
+## Interface languages
+
+Movies uses the 16 full interface languages in Files. Locale files containing only weekday names
+or formatting data do not add interface choices. Audio and subtitle preferences use the same list.
+The first four stored values retain their original meaning. Five languages mirror controls, pointer
+coordinates and accessible bounds. The catalogue checker requires every key in all 16 languages.
+The Linux desktop actions and AppStream descriptions have the same translations.
+
+All 20 AUnit groups passed. The local live coverage run measured 90.26% (5,732 of 6,350 lines).
+The deliberate missing-display probe reported SKIP. With a virtual display, the palette opened
+and its mirrored close button responded to clicks in all five right-to-left languages.
+Headless GUI checks and help output passed in all 16 languages. Native-speaker review remains open.
+
+## Command palette
+
+Movies now uses the Files command palette component with the same window proportions, title,
+search field, two-line results, shortcut labels, scroll indicator and close button. All 49 commands
+have searchable descriptions in all 16 languages. Right-click menus retain compact rows.
+
+The pinned Linux build passed 20 AUnit groups and the live coverage gate at 90.32% (5,674 of
+6,282 application lines). The short window probe submitted 75 frames and paired 74 timestamps
+with 19.375 ms peak offset. One earlier transition run exceeded the 80 ms limit at 82.97 ms.
+The final run peaked at 44.56 ms. The no-display negative probe returned the expected skip.
+These checks do not replace the build-specific release review above.
+
 ## Movie tab verification
 
 Open queues grow dynamically. Ctrl+Shift+T restores up to 25 closed tabs at their former positions.

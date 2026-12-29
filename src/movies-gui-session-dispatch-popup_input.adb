@@ -99,7 +99,9 @@ begin
       return True;
    end if;
    if E.Wheel /= 0 then
-      if P.Kind /= Closed and then not P.Items.Is_Empty then
+      if P.Kind = Palette and then not P.Items.Is_Empty then
+         Move (1 + (P.Index - 1 + E.Wheel) mod P.Items.Last_Index, 1);
+      elsif P.Kind /= Closed and then not P.Items.Is_Empty then
          declare
             L : constant Popup_Layout := Layout (P, Width, Height);
          begin
@@ -194,11 +196,31 @@ begin
                UI.Suppress_Release := E.Pressed;
             end if;
             return True;
-         elsif B not in L.Y + L.Header .. L.Y + L.Header + (L.Last - L.First + 1) * 28 - 1 then
+         end if;
+         if P.Kind = Palette then
+            declare
+               Close : constant Guikit.Layout.Close_Button_Layout :=
+                 Guikit.Layout.Panel_Close_Button (L.X, L.Y, L.W, L.H, Line_Size);
+            begin
+               if E.Click and then Close.Visible and then A in Close.X .. Close.X + Close.Width - 1
+                 and then B in Close.Y .. Close.Y + Close.Height - 1
+               then
+                  P.Kind := Closed;
+                  UI.Suppress_Release := E.Pressed;
+                  return True;
+               elsif A not in L.Rows_X .. L.Rows_X + L.Rows_Width - 1 then
+                  return True;
+               end if;
+            end;
+         end if;
+         if B not in L.Y + L.Header .. L.Y + L.Header + (L.Last - L.First + 1) * L.Row_Size - 1 then
+            return True;
+         end if;
+         if P.Kind = Palette and E.Motion then
             return True;
          end if;
          P.First := L.First;
-         P.Index := L.First + (B - L.Y - L.Header) / 28;
+         P.Index := L.First + (B - L.Y - L.Header) / L.Row_Size;
          if E.Motion or E.Pressed then
             return True;
          end if;
@@ -214,26 +236,25 @@ begin
          P.Kind := Closed;
          return False;
       elsif P.Kind = Palette and (E.Code >= 32 or Key = K.Backspace or (Key = K.V and E.Primary)) then
-         if Key = K.Backspace and Length (P.Query) > 0 then
-            declare
-               N : Positive := Length (P.Query);
-            begin
-               while N > 1 and then Character'Pos (Element (P.Query, N)) in 128 .. 191 loop
-                  N := N - 1;
-               end loop;
-               Delete (P.Query, N, Length (P.Query));
-            end;
-         elsif Key = K.V and E.Primary and not Headless then
-            declare
-               Value : constant String := W.Clipboard.Get (Win);
-            begin
-               if Value'Length <= 128 - Length (P.Query) and then Guikit.Utf8.Is_Valid (Value) then
-                  Append (P.Query, Value);
-               end if;
-            end;
-         elsif E.Code >= 32 and Length (P.Query) <= 124 then
-            Append (P.Query, Guikit.Utf8.Encode (E.Code));
-         end if;
+         declare
+            Field : Panel.Palette;
+         begin
+            Panel.Set_Query (Field, To_String (P.Query));
+            if Key = K.Backspace then
+               Panel.Backspace (Field, By_Word => E.Primary);
+            elsif Key = K.V and E.Primary and not Headless then
+               declare
+                  Value : constant String := W.Clipboard.Get (Win);
+               begin
+                  if Value'Length <= 128 - Length (P.Query) and then Guikit.Utf8.Is_Valid (Value) then
+                     Panel.Paste (Field, Value);
+                  end if;
+               end;
+            elsif E.Code >= 32 and Length (P.Query) <= 124 then
+               Panel.Insert (Field, Guikit.Utf8.Encode (E.Code));
+            end if;
+            P.Query := To_Unbounded_String (Panel.Query (Field));
+         end;
          Populate (P, S);
       elsif Count > 0 then
          case Key is
@@ -242,9 +263,11 @@ begin
             when K.Up | K.Down | K.Tab | K.Page_Up | K.Page_Down =>
                declare
                   D : constant Integer := (if Key in K.Up | K.Page_Up or E.Shift then -1 else 1);
-                  Step_Size : constant Positive := L.Last - L.First + 1;
+                  Step_Size : constant Positive := Integer'Max (1, L.Last - L.First + 1);
                begin
-                  if Key in K.Page_Up | K.Page_Down then
+                  if P.Kind = Palette and Key in K.Page_Up | K.Page_Down then
+                     Move (1 + (P.Index - 1 + D * Step_Size) mod Count, D);
+                  elsif Key in K.Page_Up | K.Page_Down then
                      Move (Integer'Max (1, Integer'Min (Count, P.Index + D * Step_Size)), D);
                   else
                      Move (1 + (P.Index - 1 + D) mod Count, D);

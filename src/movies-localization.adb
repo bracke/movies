@@ -1,4 +1,6 @@
 with Hostkit.Host;
+with Movies.Settings;
+pragma Elaborate (Movies.Settings);
 with Hostkit.Resources;
 with Messages.Arguments;
 with Messages.Program_Locale;
@@ -7,18 +9,27 @@ with Messages.Runtime;
 
 package body Movies.Localization is
    Catalog : Messages.Runtime.Instance;
-   Locale : constant String := Messages.Program_Locale.Detected (Hostkit.Host.Native_Locale);
-   Preferred : Natural range 0 .. 3 := 0 with Atomic;
+   use type Settings.Language;
+   System_Language : constant Settings.Language :=
+     Settings.Identify (Messages.Program_Locale.Detected (Hostkit.Host.Native_Locale));
+   Preferred : Settings.Language := Settings.Automatic with Atomic;
+   function Current return Settings.Language is
+      Choice : constant Settings.Language := Preferred;
+   begin
+      return (if Choice /= Settings.Automatic then Choice
+              elsif System_Language /= Settings.Automatic then System_Language else Settings.English);
+   end Current;
+   function Right_To_Left return Boolean is
+     (Current in Settings.Arabic | Settings.Persian | Settings.Hebrew | Settings.Urdu | Settings.Yiddish);
    procedure Select_Locale (Choice : Natural) is
    begin
-      Preferred := Choice;
+      Preferred := Settings.Language'Val (Choice);
    end Select_Locale;
    function Text (Key : String) return String is
       use type Messages.Result.Render_Status;
       Args : Messages.Arguments.Arguments;
       Value : constant Messages.Result.Render_Result := Messages.Runtime.Render
-        (Catalog, (case Preferred is when 1 => "en", when 2 => "da", when 3 => "de", when others => Locale),
-         Key, Args);
+        (Catalog, Settings.Language_Code (Current), Key, Args);
    begin
       return (if Value.Status = Messages.Result.Success then Messages.Result.Output_Text (Value.Text) else Key);
    end Text;

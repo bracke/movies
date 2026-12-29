@@ -4,6 +4,7 @@ function Check_Transfer return Boolean is
    --  window protocol without sending a movie to a user's desktop session.
    Peer, Older : History.Store;
    LF : constant Character := ASCII.LF;
+   Leading : constant String := (if Right_To_Left then "10000" else "0");
    Bounds : constant String := "peer" & LF & "-500000" & LF & "-500000" & LF & "1000000" & LF & "1000000" & LF;
    Message : Unbounded_String;
    function Wait_For (State : Phase; Exported : Boolean := False) return Boolean is
@@ -40,7 +41,8 @@ begin
    end if;
    History.Initialize (Older, Hostkit.Fs.Join (Root, "window-3"));
    if not History.Publish (Older, History.Location, To_Unbounded_String ("old" & Bounds (5 .. Bounds'Last)))
-     or else not History.Publish (Peer, History.Location, Bounds & Window_Id & LF & LF & LF & "2" & LF & "0" & LF)
+     or else not History.Publish
+       (Peer, History.Location, Bounds & Window_Id & LF & LF & LF & "2" & LF & Leading & LF)
    then
       return False;
    end if;
@@ -91,7 +93,8 @@ begin
    declare
       Id : constant String := Slice (Message, 1, Index (Message, "" & LF) - 1);
    begin
-      if not History.Publish (Peer, History.Location, Bounds & Window_Id & LF & Id & LF & LF) then
+      if not History.Publish
+       (Peer, History.Location, Bounds & Window_Id & LF & Id & LF & LF) then
          return False;
       end if;
       Poll_Now;

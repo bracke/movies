@@ -49,6 +49,17 @@ The staging command copies the application and resources to obj/package and runs
 
 The three release_report producer commands run AUnit, GNATdoc and GNATprove. Each hashes the build inputs before and after the command and writes the input and output digests beside its artifact in a .inputs file. Only a successful live coverage run records coverage evidence. The inventory includes Movies, local pinned source trees, project files, Alire lockfiles, runtime resources, CI configuration and verification tools. Build all three Alire roots first. Regenerate evidence whenever the inventory changes. Keep each .inputs file with its output.
 
+## Languages
+
+Run the headless GUI check above for each of `en da de ar es fa fi fr he it nb nl pt sv ur yi`
+with `LC_ALL` set to the code followed by `.UTF-8`. Compare the first line of `--help` with that
+language's help entry. Check an unsupported locale for English fallback.
+In Ctrl+, choose a different language, restart and verify that the choice overrides the system.
+Check audio and subtitle preferences independently. With Arabic, Persian, Hebrew, Urdu and Yiddish,
+check that the palette close button is on the left and responds to clicks. Check the timeline,
+tab insertion and accessibility bounds against the mirrored controls. Video and preview pixels
+should keep their orientation. Switch back to English and check that layout resets.
+
 ## Public API documentation
 
 Run `tools/bin/release_report --api` after building the tools. Open `obj/api/index.html` to browse the
@@ -173,7 +184,7 @@ Use a private HOME and authenticated Xwayland display with an independent D-Bus 
     tools/bin/window_probe --short
     (ulimit -v 2097152 && /usr/bin/time -v timeout 60 tests/bin/movies_tests)
 
-The headless GUI exercises context targets, keyboard and pointer activation, palette filtering, UTF-8 deletion, empty results, scroll, dismissal and queue occurrence targeting. On a desktop, open a paused clip, right-click the picture, then the audio controls. Check that the command list changes. Click outside to dismiss without playing. Press Ctrl+P and type open_file, then Enter. Escape should return from the picker. Right-click a queue occurrence and move it independently of the active occurrence.
+The headless GUI exercises context targets, keyboard and pointer activation, palette filtering by identifier and shortcut, UTF-8 and word deletion, empty results, wheel and page navigation, accessible activation, close-button dismissal and queue occurrence targeting. On a desktop, open a paused clip, right-click the picture, then the audio controls. Check that the command list changes. Click outside to dismiss without playing. Press Ctrl+P and type open_file, then Enter. Escape should return from the picker. Right-click a queue occurrence and move it independently of the active occurrence.
 
 The bounded run completed 18 groups in 3.37 seconds with 64,116 KiB peak RSS. The multitrack smoke requires both audio and both subtitle tracks and the second caption at zero. It checks readback again after resizing, rotation and fullscreen. On the keyboard path, open paused, play briefly, pause, press Home, U, K and Ctrl+4. Check the English audio and mixed German and Hebrew cue. Escape, K and Ctrl+4 should restore the Danish cue. Exercise settings with `Ctrl+,`, Down, Right and Escape. Use F11, Escape, Ctrl+W and Q for fullscreen, restore, close and quit. On a private KWin display, minimize and restore the window, resize to 472×300 and 1120×700 and quit. The Linux probe observed both window states and sizes.
 

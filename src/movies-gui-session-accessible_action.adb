@@ -15,9 +15,14 @@ begin
       Win.Dirty := True;
    end if;
    if UI.Popup.Kind /= Closed then
-      if Visible (Item.Node).Role = D.Role_Menu_Item then
-         UI.Popup.Index := Layout (UI.Popup, Width, Height).First + Item.Node - 1
-           - Boolean'Pos (UI.Popup.Kind = Palette);
+      if UI.Popup.Kind = Palette and then Visible (Item.Node).Role = D.Role_Button and then Activate then
+         Dispatch ((Key => K.Escape, others => <>));
+      elsif Visible (Item.Node).Role in D.Role_Menu_Item | D.Role_List_Item then
+         declare
+            L : constant Popup_Layout := Layout (UI.Popup, Width, Height);
+         begin
+            UI.Popup.Index := L.First + (Visible (Item.Node).Y - L.Y - L.Header) / L.Row_Size;
+         end;
          if Activate then
             Dispatch ((Key => K.Enter, others => <>));
          end if;

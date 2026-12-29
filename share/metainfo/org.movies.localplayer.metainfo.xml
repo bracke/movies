@@ -7,11 +7,37 @@
   <summary>Play local video files</summary>
   <summary xml:lang="da">Afspil lokale videofiler</summary>
   <summary xml:lang="de">Lokale Videodateien abspielen</summary>
+  <summary xml:lang="ar">تشغيل ملفات الفيديو المحلية</summary>
+  <summary xml:lang="es">Reproducir archivos de vídeo locales</summary>
+  <summary xml:lang="fa">پخش فایل‌های ویدیویی محلی</summary>
+  <summary xml:lang="fi">Toista paikallisia videotiedostoja</summary>
+  <summary xml:lang="fr">Lire des fichiers vidéo locaux</summary>
+  <summary xml:lang="he">הפעלת קובצי וידאו מקומיים</summary>
+  <summary xml:lang="it">Riproduci file video locali</summary>
+  <summary xml:lang="nb">Spill av lokale videofiler</summary>
+  <summary xml:lang="nl">Lokale videobestanden afspelen</summary>
+  <summary xml:lang="pt">Reproduzir ficheiros de vídeo locais</summary>
+  <summary xml:lang="sv">Spela upp lokala videofiler</summary>
+  <summary xml:lang="ur">مقامی ویڈیو فائلیں چلائیں</summary>
+  <summary xml:lang="yi">שפּילן לאָקאַלע ווידעאָ־טעקעס</summary>
   <description>
     <p>Open local videos, switch audio tracks and subtitles, and preview frames on the timeline.</p>
     <p xml:lang="da">Åbn lokale videoer, skift lydspor og undertekster, og se billeder på tidslinjen.</p>
     <p xml:lang="de">Öffnen Sie lokale Videos, wechseln Sie Tonspuren und Untertitel und
       sehen Sie sich Einzelbilder auf der Zeitleiste an.</p>
+    <p xml:lang="ar">افتح مقاطع الفيديو المحلية وبدّل المسارات الصوتية والترجمات وعاين الإطارات على الخط الزمني.</p>
+    <p xml:lang="es">Abre vídeos locales, cambia de pista de audio y de subtítulos y previsualiza fotogramas en la línea de tiempo.</p>
+    <p xml:lang="fa">ویدیوهای محلی را باز کنید، صدای فیلم و زیرنویس را تغییر دهید و پیش‌نمایش فریم‌ها را روی خط زمان ببینید.</p>
+    <p xml:lang="fi">Avaa paikallisia videoita, vaihda ääniraitaa ja tekstitystä ja esikatsele kuvia aikajanalla.</p>
+    <p xml:lang="fr">Ouvrez des vidéos locales, changez de piste audio et de sous-titres et prévisualisez les images sur la barre de lecture.</p>
+    <p xml:lang="he">אפשר לפתוח סרטונים מקומיים, להחליף רצועות שמע וכתוביות ולצפות בתצוגה מקדימה של תמונות בציר הזמן.</p>
+    <p xml:lang="it">Apri video locali, cambia traccia audio e sottotitoli e visualizza l’anteprima dei fotogrammi sulla linea temporale.</p>
+    <p xml:lang="nb">Åpne lokale videoer, bytt lydspor og undertekster og forhåndsvis bilder på tidslinjen.</p>
+    <p xml:lang="nl">Open lokale video's, wissel van geluidsspoor en ondertiteling en bekijk voorbeeldbeelden op de tijdlijn.</p>
+    <p xml:lang="pt">Abra vídeos locais, alterne entre faixas de áudio e legendas e pré-visualize fotogramas na linha do tempo.</p>
+    <p xml:lang="sv">Öppna lokala videor, växla ljudspår och undertexter och förhandsgranska bildrutor på tidslinjen.</p>
+    <p xml:lang="ur">مقامی ویڈیوز کھولیں، آڈیو ٹریک اور سب ٹائٹلز بدلیں اور ٹائم لائن پر فریموں کا پیش نظارہ دیکھیں۔</p>
+    <p xml:lang="yi">עפֿנט לאָקאַלע ווידעאָס, בײַט קלאַנג־שפּורן און אונטערקעפּלעך און זעט בילדער אויפֿן צײַט־פּאַס.</p>
   </description>
   <developer id="dk.bracke">
     <name>Bent Bracke</name>

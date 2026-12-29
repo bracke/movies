@@ -39,7 +39,9 @@ begin
       Press (K.Escape);
    end loop;
    Right_Click (Width - 1, Height - Footer);
-   if UI.Popup.Kind /= Transport then
+   Dispatch ((Wheel => -20, others => <>));
+   Dispatch ((Wheel => 1, others => <>));
+   if UI.Popup.Kind /= Transport or else UI.Popup.First /= 2 then
       return Rejected;
    end if;
    Dispatch ((Click => True, Pressed => True, X => 0.0, Y => 2.0, others => <>));
@@ -49,7 +51,7 @@ begin
    end if;
    Press (K.F1);
    Dispatch ((Wheel => 3, others => <>));
-   if UI.Popup.First /= 4 then
+   if UI.Popup.Index /= 4 or UI.Popup.First /= 4 then
       return Rejected;
    end if;
    Type_Query ("zzzzzzz");
@@ -73,6 +75,88 @@ begin
    Press (K.Escape);
    Width := 960;
    Height := 600;
+   Press (K.F1);
+   declare
+      use type D.Accessibility_Role;
+      List : constant D.Accessibility_Node_Vectors.Vector := Nodes (Model.Status, UI, Width, Height);
+      Close : constant D.Accessibility_Node := List.Last_Element;
+   begin
+      if List.First_Element.Role /= D.Role_Dialog or else List.First_Element.Width /= 768
+        or else Close.Role /= D.Role_Button or else Close.Name /= Text ("close")
+        or else (for all Row of List => Row.Role /= D.Role_List_Item or Length (Row.Description) = 0)
+      then
+         return Rejected;
+      end if;
+      for Row of List loop
+         if Row.Role = D.Role_Text_Input then
+            Dispatch ((Click => True, X => Float (Row.X + 2), Y => Float (Row.Y + 2), others => <>));
+         end if;
+      end loop;
+      Dispatch ((Click => True, X => Float (List.First_Element.X + 1), Y => 28.0, others => <>));
+      Dispatch ((Wheel => 2, others => <>));
+      if UI.Popup.Index /= 3 or UI.Popup.First /= 1 then
+         return Rejected;
+      end if;
+      for Row of List loop
+         if Row.Role = D.Role_List_Item and Row.Selected then
+            Dispatch ((Motion => True, X => Float (Row.X + 1), Y => Float (Row.Y + 1), others => <>));
+            exit;
+         end if;
+      end loop;
+      if UI.Popup.Index /= 3 then
+         return Rejected;
+      end if;
+      Press (K.Home);
+      Press (K.Page_Down);
+      Press (K.Up);
+      Batch := Draw (Model, UI, Width, Height, Font);
+      if UI.Popup.First /= 2 or else Batch.Vertices.Is_Empty then
+         return Rejected;
+      end if;
+      Dispatch ((Click => True, X => Float (Close.X + 1), Y => Float (Close.Y + 1), others => <>));
+      if UI.Popup.Kind /= Closed then
+         return Rejected;
+      end if;
+      Press (K.F1);
+      Type_Query ("Ctrl+T");
+      if UI.Popup.Items.Is_Empty or else
+        UI.Popup.Items.First_Element.Id /= K.Key'Pos (Settings.Command_Keys (Settings.Create_Tab))
+      then
+         return Rejected;
+      end if;
+      Press (K.Escape);
+      Press (K.F1);
+      Type_Query ("open file");
+      Dispatch ((Key => K.Backspace, Primary => True, others => <>));
+      if UI.Popup.Query /= "open " then
+         return Rejected;
+      end if;
+      Accessible_Action ((Kind => A11y.Hosts.Activate_Request,
+                          Node => Nodes (Model.Status, UI, Width, Height).Last_Index, others => <>));
+      if UI.Popup.Kind /= Closed then
+         return Rejected;
+      end if;
+   end;
+   Press (K.F1);
+   declare
+      use type D.Accessibility_Role;
+   begin
+      for Row of Nodes (Model.Status, UI, Width, Height) loop
+         if Row.Role = D.Role_List_Item and Row.Selected then
+            Dispatch ((Click => True, Pressed => True, X => Float (Row.X + 10), Y => Float (Row.Y + 2),
+                       others => <>));
+            if UI.Popup.Kind /= Palette then
+               return Rejected;
+            end if;
+            Dispatch ((Click => True, X => Float (Row.X + 10), Y => Float (Row.Y + Row.Height - 2), others => <>));
+            exit;
+         end if;
+      end loop;
+      if UI.Input /= File_Name then
+         return Rejected;
+      end if;
+      Press (K.Escape);
+   end;
    Dispatch ((Key => K.F10, Shift => True, others => <>));
    if UI.Popup.Kind /= Canvas then
       return Rejected;
@@ -102,7 +186,22 @@ begin
       return Rejected;
    end if;
    Press (K.Escape);
-   UI.Input := File_Name;
+   Press (K.F1);
+   Type_Query ("settings_panel");
+   Press (K.Enter);
+   if not UI.Editing then
+      return Rejected;
+   end if;
+   Dispatch ((Key => K.Comma, Primary => True, others => <>));
+   if UI.Editing then
+      return Rejected;
+   end if;
+   Press (K.F1);
+   Type_Query ("open_file");
+   Press (K.Enter);
+   if UI.Input /= File_Name then
+      return Rejected;
+   end if;
    UI.Picker.Rows.Clear;
    UI.Picker.Folder := To_Unbounded_String (Ada.Directories.Current_Directory);
    UI.Picker.Rows.Append ("one.mp4");
@@ -110,7 +209,8 @@ begin
    UI.Picker.Rows.Append ("three.mp4");
    Dispatch ((Click => True, Y => 70.0, Primary => True, others => <>));
    Dispatch ((Click => True, Y => 122.0, Shift => True, others => <>));
-   if UI.Mark_Count /= 3 then
+   Batch := Draw (Model, UI, Width, Height, Font);
+   if UI.Mark_Count /= 3 or Batch.Vertices.Is_Empty then
       return Rejected;
    end if;
    Accessible_Action ((Kind => A11y.Hosts.Activate_Request, Node => 1, others => <>));

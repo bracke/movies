@@ -16,6 +16,18 @@ function Exercise return Outcome is
    begin
       Dispatch ((Key => Key, others => <>));
    end Press;
+   procedure Activate_Result (Index : Positive) is
+      use type D.Accessibility_Role;
+      List : constant D.Accessibility_Node_Vectors.Vector := Nodes (Model.Status, UI, Width, Height);
+   begin
+      for I in 1 .. List.Last_Index loop
+         if List (I).Role = D.Role_List_Item and then List (I).Name = UI.Popup.Items (Index).Label then
+            Accessible_Action ((Kind => A11y.Hosts.Activate_Request, Node => I, others => <>));
+            return;
+         end if;
+      end loop;
+      raise Program_Error with "missing accessible command";
+   end Activate_Result;
    function Popup_Regression return Boolean is separate;
    function Valid (Expected : GPU.Image_Status) return Boolean is
    begin
@@ -56,14 +68,16 @@ begin
    if UI.Popup.Kind /= Palette then
       return Failure;
    end if;
-   Accessible_Action ((Kind => A11y.Hosts.Activate_Request, Node => 4, others => <>));
+   Activate_Result (3);
    if UI.Popup.Index /= 1 or UI.Popup.Items.Is_Empty then
       return Failure;
    end if;
    Press (K.Down);
    Press (K.Down);
    Press (K.Enter);
-   if UI.Popup.Kind /= Palette or else Nodes (Model.Status, UI, Width, Height).Element (4).Enabled then
+   if UI.Popup.Kind /= Palette or else
+     (for all Node of Nodes (Model.Status, UI, Width, Height) => not Node.Selected or Node.Enabled)
+   then
       return Failure;
    end if;
    for Command in Settings.Shortcut loop
@@ -97,7 +111,7 @@ begin
    Press (K.Home);
    Dispatch ((Key => K.S, Primary => True, others => <>));
    Press (K.F1);
-   Accessible_Action ((Kind => A11y.Hosts.Activate_Request, Node => 2, others => <>));
+   Activate_Result (1);
    if UI.Input /= File_Name then
       return Failure;
    end if;

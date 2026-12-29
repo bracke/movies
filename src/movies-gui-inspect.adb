@@ -58,9 +58,7 @@ procedure Inspect (S : Snapshot; UI : in out Controls) is
                 Name & I'Image & "  #" & List.Tracks (I)'Image &
                 (case List.Languages (I) is
                    when Settings.Automatic => "",
-                   when Settings.English => "  " & Text ("pref.english"),
-                   when Settings.Danish => "  " & Text ("pref.danish"),
-                   when Settings.German => "  " & Text ("pref.german")), Kind, Videolib.Tick (I));
+                   when others => "  " & Settings.Language_Name (List.Languages (I))), Kind, Videolib.Tick (I));
       end loop;
    end Tracks;
 begin

@@ -52,7 +52,7 @@ Ctrl+, edits these choices in the player. The following lists give integer codes
 | Key | Values |
 |---|---|
 | interface_scale | 100–200 percent, clamped to keep 240 by 180 logical pixels visible |
-| locale | system, English, Danish, German |
+| locale | system, then English, Danish, German, Arabic, Spanish, Persian, Finnish, French, Hebrew, Italian, Norwegian Bokmål, Dutch, Portuguese, Swedish, Urdu and Yiddish |
 | default_speed | indices 1–8 for 0.25×, 0.5×, 0.75×, 1×, 1.25×, 1.5×, 2×, 4× |
 | default_rotation | clockwise quarter turns, 0–3 |
 | balance | −100 left through 100 right |
@@ -74,7 +74,7 @@ Ctrl+, edits these choices in the player. The following lists give integer codes
 | remaining | duration, remaining time |
 | resume_enabled | off, on when history is enabled |
 | hide_seconds | 0 disables fullscreen hiding, 1–60 seconds otherwise |
-| audio_language, text_language | automatic, English, Danish, German |
+| audio_language, text_language | automatic, then the same codes 1–16 as locale |
 | auto_captions | off, on for embedded text only |
 | capture_captions | off by default, on includes visible captions in PNG exports |
 | autoplay | 0 prepares the first frame, 1 starts playback unless --paused was supplied |

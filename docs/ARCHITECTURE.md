@@ -22,6 +22,15 @@ The media worker starts the no-output timer when the player opens and resets it 
 
 Movies keeps the clean source picture for zoom geometry and capture. For small pictures with active cues, the renderer enlarges a separate picture toward 1280×720 using Imagelib before painting. Fullscreen layout reserves room for visible controls while captions are enabled. Videolib supplies the active plain text, including overlapping cues, limited to 4,096 bytes at a UTF-8 boundary. The inspector reads a snapshot and Ctrl+S explicitly announces the text. Cue changes alone do not request speech.
 
+## Command palette
+
+Movies uses the same `Guikit.Command_Palette` overlay as Files. It occupies 80% of each window
+dimension and keeps its position as results change. Movies ranks localized labels, descriptions,
+command identifiers and shortcuts with `Guikit.Palette` and Unicode case folding. The overlay
+receives the ranked list with its own filtering disabled. Pointer hit testing and
+keyboard paging use the same Guikit row geometry as rendering. Accessibility exposes the dialog,
+heading, search field, result list, selection, availability and close button.
+
 ## Tabs and windows
 
 Each window runs in a separate process with one playback controller and one player. The controller

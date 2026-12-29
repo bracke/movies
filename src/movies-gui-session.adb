@@ -255,8 +255,11 @@ function Session
    Last_Nodes : D.Accessibility_Node_Vectors.Vector;
    procedure Publish_Accessibility is
       use type D.Accessibility_Node_Vectors.Vector;
-      Current : constant D.Accessibility_Node_Vectors.Vector := Nodes (Model.Status, UI, Width, Height);
+      Current : D.Accessibility_Node_Vectors.Vector := Nodes (Model.Status, UI, Width, Height);
    begin
+      if Right_To_Left then
+         Guikit.Mirroring.Mirror (Current, Width);
+      end if;
       if Current /= Last_Nodes then
          declare
             More : D.Accessibility_Detail_Vectors.Vector;
@@ -403,6 +406,9 @@ function Session
       UI.Target := (others => <>);
    end End_Drag;
 
+   function Logical_X (X : Float; Span : Glfw.Size) return Float is
+     (if Right_To_Left then Float (Span) - 1.0 - X else X);
+
    function Drop_Index return Natural is
       X, Y : Glfw.Input.Mouse.Coordinate;
       A, B : Glfw.Size;
@@ -413,7 +419,8 @@ function Session
       Win.Get_Cursor_Pos (X, Y);
       Win.Get_Size (A, B);
       if A > 0 and then B > 0 and then Integer (Float (Y) * Float (Height) / Float (B)) in 34 .. 33 + Tab_Height then
-         return Tab_At (Strip_At (Model.Status, UI, Width), Integer (Float (X) * Float (Width) / Float (A)));
+         return Tab_At (Strip_At (Model.Status, UI, Width),
+                        Integer (Logical_X (Float (X), A) * Float (Width) / Float (A)));
       end if;
       return 0;
    end Drop_Index;
@@ -424,6 +431,16 @@ function Session
    end Detach;
    function Tab_Input (E : Event) return Boolean is separate;
    procedure Dispatch (E : Event) is separate;
+   procedure Native_Input (E : Event) is
+      A, B : Glfw.Size;
+   begin
+      if Right_To_Left and then (E.Motion or E.Click or E.Wheel /= 0) then
+         Win.Get_Size (A, B);
+         Dispatch ((E with delta X => Logical_X (E.X, A)));
+      else
+         Dispatch (E);
+      end if;
+   end Native_Input;
 
    procedure Resize_And_Turn is
    begin
@@ -600,13 +617,13 @@ begin
             Before : constant Button := UI.Hover;
             Highlight : constant Positive := UI.Popup.Index;
          begin
-            Dispatch ((Motion => True, X => Win.Mouse_X, Y => Win.Mouse_Y, others => <>));
+            Native_Input ((Motion => True, X => Win.Mouse_X, Y => Win.Mouse_Y, others => <>));
             Win.Dirty := Win.Dirty or UI.Drag_Tab > 0 or Before /= UI.Hover or Highlight /= UI.Popup.Index;
          end;
       end if;
       for I in 1 .. Win.Count loop
          if not (Win.Lost_Focus and Win.Queue (I).Click) then
-            Dispatch (Win.Queue (I));
+            Native_Input (Win.Queue (I));
          end if;
       end loop;
       Win.Moved := False;
@@ -624,7 +641,7 @@ begin
                End_Drag;
             else
                Target := At_Pixel (Model.Status.Length.Value,
-                 Integer'Max (0, Integer'Min (Integer (X), Integer (A))), Integer (A));
+                 Integer'Max (0, Integer'Min (Integer (Logical_X (Float (X), A)), Integer (A))), Integer (A));
                if not UI.Target.Known or else UI.Target.Value /= Target then
                   UI.Target := (True, Target);
                   declare
@@ -673,6 +690,7 @@ begin
             end if;
             Model := Latest;
             Select_Locale (Settings.Get (Model.Status.Prefs, Settings.Locale));
+            Guikit.Mirroring.Set_Mirrored_Layout (Right_To_Left);
             Pixel_Width := Positive (FW);
             Pixel_Height := Positive (FH);
             UI.Scale := Integer'Min (Settings.Get (Model.Status.Prefs, Settings.Interface_Scale),

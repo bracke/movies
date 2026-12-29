@@ -65,8 +65,10 @@ is
    begin
       Box (0, 34, Width, Tab_Height, D.Pane_Color);
       if L.Left > 0 then
-         Put (8, 37, 20, "‹", (if L.First > 1 then D.Text_Color else D.Disabled_Text_Color));
-         Put (Width - 19, 37, 18, "›", (if L.Last < S.Tabs.Count then D.Text_Color else D.Disabled_Text_Color));
+         Put (8, 37, 20, (if Right_To_Left then "›" else "‹"),
+              (if L.First > 1 then D.Text_Color else D.Disabled_Text_Color));
+         Put (Width - 19, 37, 18, (if Right_To_Left then "‹" else "›"),
+              (if L.Last < S.Tabs.Count then D.Text_Color else D.Disabled_Text_Color));
       end if;
       for I in L.First .. L.Last loop
          if I = S.Tabs.Active then
@@ -142,17 +144,9 @@ is
       Box (L.X + 3, L.Y + 4, L.W, L.H, D.Canvas_Color);
       Box (L.X, L.Y, L.W, L.H, D.Border_Color);
       Box (L.X + 1, L.Y + 1, L.W - 2, L.H - 2, D.Pane_Color);
-      if P.Kind = Palette then
-         Box (L.X + 6, L.Y + 5, L.W - 12, 29, D.Toolbar_Color);
-         Put (L.X + 15, L.Y + 9, L.W - 28,
-              (if Length (P.Query) = 0 then Text ("commands") & "  …" else To_String (P.Query) & "_"));
-         if P.Items.Is_Empty then
-            Put (L.X + 15, L.Y + L.Header, L.W - 28, Text ("palette.empty"), D.Muted_Text_Color);
-         end if;
-      end if;
       for Row of Nodes (S, UI, Width, Height) loop
          if Row.Y >= L.Y + L.Header then
-            if P.Kind /= Palette and then Row.Y > L.Y + L.Header and then
+            if Row.Y > L.Y + L.Header and then
               K.Key'Val (P.Items (L.First + (Row.Y - L.Y - L.Header) / 28).Id) in K.F1 | K.Q | K.U | K.I | K.F
             then
                Box (Row.X + 6, Row.Y - 1, Row.Width - 12, 1, D.Border_Color);
@@ -282,9 +276,10 @@ begin
    if UI.Dragging and then UI.Preview.Id = S.Id and then UI.Preview.Frame.Width > 0 then
       declare
          P : Media.Picture renames UI.Preview.Frame;
+         X : constant Natural := (if Right_To_Left then Integer'Max (0, Width - P.Width - 8) else 8);
       begin
          Images.Append (D.Image_Quad'(P.Pixels, P.Width, P.Height,
-                        (8, Integer'Max (34, Height - Footer - 8 - P.Height), P.Width, P.Height), (0, 34, Width, H)));
+                        (X, Integer'Max (34, Height - Footer - 8 - P.Height), P.Width, P.Height), (0, 34, Width, H)));
       end;
    end if;
    Box (0, Height - Footer, Width, 5,
@@ -302,7 +297,14 @@ begin
    Put (12, Height - Footer + 11, Width - 24, Status_Line (S, UI),
         (if UI.Busy or S.Error /= Videolib.Ok or S.Silent_Prompt or (S.Cue_Clipped and S.Captions)
          then D.Error_Text_Color else D.Text_Color));
-   if Showing then
+   if UI.Popup.Kind = Palette then
+      declare
+         Frame : constant Palette_Frame := Build_Palette (S, UI.Popup, Width, Height);
+      begin
+         Boxes.Append (Frame.Boxes);
+         Labels.Append (Frame.Labels);
+      end;
+   elsif Showing then
       Commands_Overlay;
    elsif UI.Tip and then Strip > 0 and then UI.Hover_Tab in 1 .. S.Tabs.Count
      and then UI.Press_Tab = 0 and then Length (S.Tabs.Names (UI.Hover_Tab)) > 0
@@ -313,6 +315,10 @@ begin
       Guikit.Widgets.Draw_Hover_Tooltip
         (Boxes, Labels, Width, Height, Left (UI.Hover, Width) + Cell (UI.Hover, Width) / 2,
          Baseline (UI.Hover, Height) + 18, Tooltip (UI.Hover), 22);
+   end if;
+   if Right_To_Left then
+      Guikit.Mirroring.Mirror (Boxes, Width);
+      Guikit.Mirroring.Mirror (Labels, Width);
    end if;
    return GPU.Build_Submission
      (Background, D.Triangle_Command_Vectors.Empty_Vector, D.Icon_Command_Vectors.Empty_Vector, Boxes,
