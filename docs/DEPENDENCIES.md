@@ -1,6 +1,6 @@
 # Dependency audit
 
-The Linux verification run for Movies `73bba5c` used the 25 public revisions in
+The Linux verification runs for Movies `0078d45` and `73bba5c` used the 25 public revisions in
 [ci/siblings.lock](../ci/siblings.lock) and three repository patches. Use that file for the complete
 dependency list. Books and Files are design references. The table lists selected CI revisions
 and the reference checkouts observed on 2026-12-29.

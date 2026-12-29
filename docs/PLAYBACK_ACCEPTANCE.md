@@ -4,6 +4,11 @@
 cover three seconds. The two-hour simulated clocks exercise scheduling. Sustained device timing,
 memory stability and physical listening still need review.
 
+For `0078d45`, the short window probe submitted all 75 frames, paired 74 timestamps and measured
+7.25 ms peak absolute offset. Tracked device memory returned to zero after close. The
+[manual verification run](https://github.com/bracke/movies/actions/runs/52589880779) includes a
+separate job for the two real-time probes. Their results await review.
+
 ## Required measurements
 
 Run [Verify Movies](https://github.com/bracke/movies/actions/workflows/verify.yml) by manual dispatch

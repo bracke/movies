@@ -10,6 +10,11 @@
 | macOS Intel | DMG | Pending |
 | macOS Apple Silicon | DMG | Pending |
 
+For `0078d45`, [portable checks](https://github.com/bracke/movies/actions/runs/52589863835)
+passed on all four targets. The [native workflow](https://github.com/bracke/movies/actions/runs/52589880779)
+runs installer checks after the corresponding builds succeed. The table tracks review of the
+installation, playback, removal and file-preservation evidence separately from portable checks.
+
 ## Collecting evidence
 
 The [native workflow](../.github/workflows/verify.yml) runs installation after successful builds on

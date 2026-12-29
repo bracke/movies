@@ -82,7 +82,7 @@ During testing, the original short probe measured 55.875 ms peak absolute offset
 
 ## Short playback checks on 2026-12-29
 
-The isolated Linux run for `73bba5c` used the [CI dependencies](DEPENDENCIES.md), Xvfb,
+The isolated Linux runs for `0078d45` and `73bba5c` used the [CI dependencies](DEPENDENCIES.md), Xvfb,
 software Vulkan and a PulseAudio null sink. The instrumented window probe started at 480 × 320
 logical pixels. Normal launches retain the saved window size. The timing probes requested a
 200 ms audio buffer. See [the virtual device settings](TESTING.md#ci) for reproduction.
@@ -90,7 +90,14 @@ logical pixels. Normal launches retain the saved window size. The timing probes 
 | Probe | Frames | Paired timestamps | Peak absolute offset | Elapsed |
 |---|---:|---:|---:|---:|
 | Standalone playback, earlier local run | 75/75 | 74 | 14.875 ms | 3.048 s |
-| Window, isolated coverage run | 75/75 | 74 | 18.25 ms | 3.018 s |
+| Window, `0078d45` | 75/75 | 74 | 7.25 ms | 2.982 s |
+| Window, `73bba5c` | 75/75 | 74 | 18.25 ms | 3.018 s |
+
+For `0078d45`, elapsed time is the timestamp of the last submitted frame in the window probe.
+The separate transition probe reached a peak offset of 38 ms across its rate and track changes.
+The lifecycle probe completed 1,000 cycles with four descriptors and one thread at the warmed
+baseline. Simulated 24, 30 and 60 fps and variable-rate clocks each reached two hours with zero
+timestamp error. These simulations do not measure real-time device drift.
 
 The window probe recorded 12,097,536 tracked device bytes after warm-up and at peak.
 After closing, it reported zero bytes and zero blocks. Earlier attempts using the default window

@@ -1,8 +1,14 @@
 # Milestone acceptance for 0.1.0-dev
 
-**Review pending.** The [release report](RELEASE_REPORT.md) records the current automated results.
+**Review pending.** The [release report](RELEASE_REPORT.md) records the automated results for `0078d45`.
 The checker requires an exact input digest and a reviewed result for each criterion.
 The historical entries below cover 91 of 101 criteria. None carries current build approval.
+
+The Linux release checker accepted five automated results for this build. The [short playback
+checks](BENCHMARKS.md#short-playback-checks-on-2026-12-29) include 75 submitted frames and
+a 7.25 ms peak offset. M7-A3 and M17-A2–A3 still require sustained measurements.
+[Portable CI](https://github.com/bracke/movies/actions/runs/52589863835) passed on all four targets.
+M18 still requires installer and playback evidence for each target.
 
 ## Ten criteria without a recorded pass
 

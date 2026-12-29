@@ -3,10 +3,15 @@
 ## Current status for 0.1.0-dev
 
 **Release blocked.** [The release report](RELEASE_REPORT.md) records the verified results for
-`73bba5c`. [The implementation plan](../movies_implementation_plan.md) defines 101 criteria.
+`0078d45`. [The implementation plan](../movies_implementation_plan.md) defines 101 criteria.
 The [milestone review](MILESTONE_ACCEPTANCE.md) separates 91 historical results from ten open
 criteria. All require current build review. See the [installation](INSTALL_ACCEPTANCE.md) and
 [playback](PLAYBACK_ACCEPTANCE.md) records for the remaining measurements.
+
+[Portable CI](https://github.com/bracke/movies/actions/runs/52589863835) passed on all four targets.
+The [manual verification run](https://github.com/bracke/movies/actions/runs/52589880779) includes
+the sustained probes. The local release checker accepted coverage, proof, AUnit, API and fixture
+evidence. Playback, installation and milestone approvals remain open.
 
 ## Movie tab verification
 
@@ -15,8 +20,7 @@ The destination previews insertions and overlapping windows resolve by most rece
 Opt-in sessions restore all registered windows paused. Each saved window is limited to 4,096
 open queues and 4 MiB. An isolated KWin restart restored two windows with different tab counts.
 Closing the second window's extra tab saved one open and one recently closed queue.
-The strip handles
-reordering, dragging out to a new or existing window, middle-click close, scroll arrows,
+The strip handles reordering, dragging out to a new or existing window, middle-click close, scroll arrows,
 wheel navigation, path tooltips and targeted drops. The picker, queue and recent list can
 open a selection in a new tab. Tab commands appear in the palette and shortcut settings.
 The [session format](STATE_FORMAT.md#movie-tab-sessions) describes opt-in restoration.
