@@ -30,7 +30,6 @@ jobs:
       - run: bin/movies --headless-smoke
       - run: bin/movies --headless-gui ../videolib/tests/fixtures/generated/y4m_bars_420_32x24.y4m
       - run: alr -n build --release
-      - run: tools/bin/package_release --stage
       - run: alr -n exec -- gprbuild -p -P tools/benchmark.gpr
       - run: tools/bin/timeline_probe
       - run: tools/bin/clock_probe
@@ -53,6 +52,31 @@ jobs:
         run: tools/bin/release_report --api
       - if: matrix.os == 'Linux'
         run: tools/bin/release_report --proof
+      - name: Fetch pinned Linux packaging tools
+        if: matrix.os == 'Linux'
+        shell: bash
+        env:
+          RUNTIME: https://github.com/AppImage/type2-runtime/releases/download/20251108
+          NOTICE: https://raw.githubusercontent.com/AppImage/type2-runtime/20251108/LICENSE
+          NFPM: https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_x86_64.tar.gz
+        run: |
+          mkdir -p obj/ci-pack
+          cd obj/ci-pack
+          curl -fsSL --retry 3 "$NFPM" -o nfpm.tar.gz
+          echo "494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15  nfpm.tar.gz" | sha256sum -c -
+          tar -xzf nfpm.tar.gz nfpm
+          echo "$PWD" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 "$RUNTIME/runtime-x86_64" -o runtime-x86_64
+          curl -fsSL --retry 3 "$NOTICE" -o runtime-LICENSE
+      - name: Build and smoke-test application packages
+        run: tools/bin/package_release --downloads
+      - name: Upload downloadable Movies packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: movies-${{ matrix.os }}-${{ runner.arch }}-${{ github.sha }}
+          path: obj/package/downloads/
+          compression-level: 0
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:

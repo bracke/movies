@@ -2,6 +2,18 @@
 
 Movies is a development build of a local Ada 2022 video player. Videolib owns decoding, sound output and the playback clock. Guikit presents the frames with Vulkan. No platform has passed release verification.
 
+## Development downloads
+
+Open a successful native build in [Verify Movies](https://github.com/bracke/movies/actions/workflows/verify.yml) and download the `movies-<OS>-<architecture>-<commit>` artifact. Extract the downloaded ZIP first.
+
+| System | Formats |
+|---|---|
+| Linux x86-64 | AppImage, tar.gz, DEB and RPM |
+| Windows | Portable ZIP and setup EXE |
+| macOS | Movies.app in a DMG and tar.gz |
+
+For the Linux AppImage, run `chmod +x movies-*.AppImage` and then `./movies-*.AppImage` in the extracted directory. Use `--appimage-extract-and-run` if FUSE is unavailable. The AppImage bundles GLFW. It needs a compatible Linux desktop, Vulkan loader and driver, fonts and a PulseAudio-compatible audio service.
+
 ## Build and run
 
 The sibling checkouts in [the dependency audit](docs/DEPENDENCIES.md) must be present. Install the system GLFW and Vulkan libraries and use Alire with GNAT Native 15.2.1. From this directory run

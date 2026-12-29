@@ -23,9 +23,15 @@ procedure Package_Release is
    Version : constant String := P.Manifest_Value (Manifest, "version");
    Target : constant String :=
      (if Ada.Command_Line.Argument_Count = 0 then "--stage" else Ada.Command_Line.Argument (1));
+   Downloads : constant Boolean := Target = "--downloads";
+   function Package_For (Host : String) return String is
+     (if Downloads then "--" & Host else Target);
+   Format : constant String := Package_For (Movies_Tools_Config.Alire_Host_OS);
+   Machine : constant String := Movies_Tools_Config.Alire_Host_Arch;
    Windows : constant Boolean := Movies_Tools_Config.Alire_Host_OS = "windows";
    Program : constant String := (if Windows then "bin/movies.exe" else "bin/movies");
    Output : constant String := "obj/package";
+   Destination : constant String := (if Downloads then Output & "/downloads" else Output);
    Base : constant String := Output & "/movies-" & Version;
    Desktop : constant String := "share/applications/movies.desktop";
    Icon : constant String := "share/icons/hicolor/scalable/apps/org.movies.localplayer.svg";
@@ -119,6 +125,9 @@ procedure Package_Release is
       end if;
    end Runtime;
 
+   procedure Archive (Host_OS : String) is separate;
+   procedure App_Image (Arch : String) is separate;
+
    procedure Debian (Host, Arch : String) is
       use Ada.Strings.Unbounded;
       Work : constant String := Output & "/debian-" & Version;
@@ -180,9 +189,9 @@ procedure Package_Release is
                        Argument ("tree"), Argument (Package_Path)]));
    end Debian;
 begin
-   if Target not in "--stage" | "--deb" | "--linux" | "--macos" | "--windows"
+   if Target not in "--downloads" | "--stage" | "--deb" | "--linux" | "--macos" | "--windows"
      or Ada.Command_Line.Argument_Count > 1 then
-      raise Constraint_Error with "package_release [--stage|--deb|--linux|--macos|--windows]";
+      raise Constraint_Error with "package_release [--downloads|--stage|--deb|--linux|--macos|--windows]";
    end if;
    F.Require_Contains ("src/movies.ads", """" & Version & """", "version mismatch");
    Stage (Program);
@@ -202,23 +211,36 @@ begin
    Stage ("docs/bindings.txt");
    Check_Tree (Base);
    Run ("staged CLI", Base, D.Full_Name (Base & "/" & Program), Arguments ([Argument ("--version")]));
+   if Downloads then
+      --  Never mix packages from two runs or upload stale outputs.
+      D.Create_Directory (Destination);
+      Run ("release smoke", Base, D.Full_Name (Base & "/" & Program), Arguments ([+"--headless-smoke"]));
+   end if;
    if Target = "--deb" then
       Debian (Movies_Tools_Config.Alire_Host_OS, Movies_Tools_Config.Alire_Host_Arch);
-   elsif Target = "--linux" then
-      P.Build_Linux_Packages (App, Base, Version, Output,
+   elsif Format = "--linux" then
+      P.Build_Linux_Packages (App, Base, Version, Destination,
         Extras => [(+Desktop, +("/usr/" & Desktop)), (+Icon, +("/usr/" & Icon))],
         Deb_Recommends => [+"libpulse0", +"fonts-dejavu-core"], Rpm_Recommends => [+"pulseaudio-libs"]);
-   elsif Target = "--macos" then
-      P.Build_Mac_Disk_Image (App, Base, Version, Output, "macos",
+      if Downloads then
+         App_Image (Machine);
+      end if;
+   elsif Format = "--macos" then
+      P.Build_Mac_Disk_Image (App, Base, Version, Destination, "macos",
         Documents => [(+"Matroska", +"org.matroska.mkv", +"public.movie", +"mkv", +"video/x-matroska"),
                       (+"WebM", +"org.webmproject.webm", +"public.movie", +"webm", +"video/webm"),
                       (+"MP4", +"public.mpeg-4", +"public.movie", +"mp4", +"video/mp4"),
                       (+"QuickTime", +"com.apple.quicktime-movie", +"public.movie", +"mov", +"video/quicktime"),
                       (+"AVI", +"public.avi", +"public.movie", +"avi", +"video/x-msvideo"),
                       (+"GIF", +"com.compuserve.gif", +"public.image", +"gif", +"image/gif")]);
-   elsif Target = "--windows" then
+   elsif Format = "--windows" then
       P.Build_Windows_Installer ("packaging/movies.iss", D.Full_Name (Base), Version,
-                                 D.Full_Name (Output), "movies-" & Version & "-setup");
+                                 D.Full_Name (Destination), "movies-" & Version & "-setup");
+   elsif Downloads then
+      raise P.Packaging_Error with "unsupported distribution platform";
+   end if;
+   if Downloads then
+      Archive (Movies_Tools_Config.Alire_Host_OS);
    end if;
    Ada.Text_IO.Put_Line (Base);
 end Package_Release;
