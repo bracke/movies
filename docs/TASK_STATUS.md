@@ -1,6 +1,12 @@
 # Milestone status
 
-Development build 0.1.0-dev. Acceptance remains open. The plan in movies_implementation_plan.md governs release. See [reviewed criteria](MILESTONE_ACCEPTANCE.md) and obj/release.tsv for individual results. The evidence below covers specific work and does not sign off whole milestones.
+## Current status for 0.1.0-dev
+
+**Release blocked.** [The release report](RELEASE_REPORT.md) records the verified results for
+`73bba5c`. [The implementation plan](../movies_implementation_plan.md) defines 101 criteria.
+The [milestone review](MILESTONE_ACCEPTANCE.md) separates 91 historical results from ten open
+criteria. All require current build review. See the [installation](INSTALL_ACCEPTANCE.md) and
+[playback](PLAYBACK_ACCEPTANCE.md) records for the remaining measurements.
 
 With the pinned CI dependencies, the 480 × 320 live probe viewport passed Linux Vulkan smoke,
 multitrack playback, transitions and the 75-frame window test. The latter paired 74 timestamps
@@ -31,11 +37,17 @@ Local Linux checks passed for four package digests, both AppImage smoke modes, v
 single-track and multitrack Vulkan playback and transitions with a 200 ms virtual PulseAudio buffer.
 The transition probe retains the 80 ms limit and detects three seconds without sample progress.
 Release validation with synthetic files rejected incorrect tags and missing, modified or extra packages.
-The new hosted matrices and actual release publication remain unverified. Release stays blocked.
+[Portable checks](https://github.com/bracke/movies/actions/runs/52575203152) passed on all four
+platforms. The [native workflow](https://github.com/bracke/movies/actions/workflows/verify.yml)
+uses only GitHub-hosted runners and generates synthetic fixtures from Ada. It tests installations
+after successful builds on main, tags and manual runs. The sustained job runs on manual dispatch
+and version tags. Publication requires a matching version tag and all release gates.
 
-The Verify Movies native builds now package per-platform downloads after checks. On Linux x86-64, local packaging produced an AppImage, DEB, RPM and tar.gz. The AppImage passed headless and GUI fixture checks in extraction mode and resolved its bundled GLFW. Extracted DEB and tar.gz binaries passed the headless smoke. The RPM passed an archive integrity check. Windows and macOS package tests, mounted FUSE execution and GitHub artifact delivery remain unverified.
+## Earlier implementation and verification notes
 
-All workflows now target GitHub-hosted machines. The two earlier queued native workflow runs were cancelled. CI provisions the dependencies from 25 verified public commits, applies the three integration patches to disposable copies and generates the synthetic fixtures. A clean patch replay reproduced the local integration sources byte for byte. Source checks passed locally in both full and suite-only modes. Native packaging, desktop probes and manual installation and soak jobs still require successful run evidence.
+The following entries describe earlier builds. The current report above supersedes their status
+and coverage figures. Earlier Linux checks verified extracted DEB and tar.gz launchers and RPM
+archive integrity. Mounted FUSE execution still needs verification.
 
 The code review addressed CR-01 through CR-11. The controller distinguishes bookmarks from explicit navigation, retains external scripts while hidden, clears presentation work on idle transitions and applies relative commands in order. Settings saves acknowledge failures independently of playback updates. Stop and Close discard pending batches. KDE history messages use acknowledged delivery and bounded retries. The Windows icon uses the shared artwork.
 
@@ -45,7 +57,7 @@ Linux verification for the Hostkit extension passed 191 Hostkit tests. Five plat
 
 The release checker now binds measurements to source and dependency digests. Earlier review records and coverage are historical. The native runners and a new review must provide current evidence before release.
 
-Review verification on 2026-12-29 passed all 19 AUnit groups on the working checkout and the clean dependency snapshot. The release build, headless smoke, headless GUI, source checks, API documentation and timeline proof passed. The snapshot also passed four clock simulations and 1,000 lifecycle cycles with four descriptors and one thread at the end. In a disposable copy, changing a source or dependency lock invalidated all three recorded outputs. Changing only the AUnit log invalidated only the AUnit result. LLVM compiled the ten-size Windows icon resource. Native Windows installer behavior, live coverage and platform checks await CI.
+Review verification on 2026-12-29 passed all 19 AUnit groups on the working checkout and the clean dependency snapshot. The release build, headless smoke, headless GUI, source checks, API documentation and timeline proof passed. The snapshot also passed four clock simulations and 1,000 lifecycle cycles with four descriptors and one thread at the end. In a disposable copy, changing a source or dependency lock invalidated all three recorded outputs. Changing only the AUnit log invalidated only the AUnit result. LLVM compiled the ten-size Windows icon resource. Native Windows installer behavior and platform checks were pending at that point.
 
 The Movies homepage action passes a fixed GitHub URL to the default browser through Hostkit. It stays available alongside New Window when recent history changes.
 
@@ -62,6 +74,8 @@ The follow-up added multi-file selection, delayed shortcut hints, settings stepp
 In an isolated desktop the package opened three files together and appended all three again. The six queue entries retained their order. A right-click on the second audio row switched the paused player from Danish to English. F3 saved Ctrl+Alt+P for Open and the new binding opened the picker. Five consecutive AUnit runs passed the subtitle swap and UTF-8 truncation tests. The earlier intermittent timeout has not been conclusively traced.
 
 The source bundle uses the recorded clean Zlib revision. After the separate Zlib changes landed, a local release build with Zlib 565952af5cbe6e99e5eb7e6b7be800aa25df0cb0 passed the headless GUI and fixture checks too. The full Ada Quality assessment predates these changes. Complexity findings remain open.
+
+## Milestone work and remaining checks
 
 | Milestone | Implemented and exercised | Remaining acceptance work |
 |---|---|---|
@@ -83,7 +97,7 @@ The source bundle uses the recorded clean Zlib revision. After the separate Zlib
 | M15 | Three catalogs, keyboard focus, accessible transport, playback slider, commands, file picker, settings, queue and Linux Orca focus | Speech and braille, platform-specific validation, screen reader review of localized labels and text expansion |
 | M16 | Verified descriptor reads, revision checks, limits, cancellation, 1,000 open/seek/stop cycles and negative tests | Cross-open replacement, failure injection, extended hostile inputs |
 | M17 | Parallel direct rendering, byte comparisons, continuous playback CSV and simulated 24/30/60 fps and VFR, generated 30-minute CI input | Sustained playback results, soak, drift and resource limits |
-| M18 | Debian package, native packaging entry points, Windows setup and disposable installation CI jobs | Review native DLL and framework payloads, installer lifecycle and CI hosts |
+| M18 | AppImage, DEB, RPM, Windows setup, macOS DMG, archives, checksums and disposable installation jobs | Review native DLL and framework payloads, installer lifecycle and CI hosts |
 | M19 | Measured coverage, proof, documentation, per-criterion release checks, fixture digests, quality registration | Quality findings, platform evidence, release artifacts and final review |
 
 ## Files keyboard conventions

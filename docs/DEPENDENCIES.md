@@ -1,20 +1,28 @@
 # Dependency audit
 
-Reviewed local checkouts on Linux x86-64 on 2026-12-28. Alire development profiles use sibling pins. All three roots require GNAT Native 15.2.1. The application adds Ada 2022, assertions, overflow checks, strict warnings and the 120-column rule independently of profile. Videolib defaults to its validation/static build with AVC enabled. See its codec review before distribution.
+The Linux verification run for Movies `73bba5c` used the 25 public revisions in
+[ci/siblings.lock](../ci/siblings.lock) and three repository patches. Use that file for the complete
+dependency list. Books and Files are design references. The table lists selected CI revisions
+and the reference checkouts observed on 2026-12-29.
+
+The application, tests and tools pin GNAT Native 15.2.1. Apple Silicon CI selects GNAT Native
+15.3.1 and updates exact 15.2.1 pins in temporary manifests before resolving dependencies.
+Movies enables Ada 2022, assertions, overflow checks, strict warnings and the 120-column rule.
+Videolib defaults to its validation/static build with AVC enabled. See its codec review before distribution.
 
 The Hostkit revision below includes `Hostkit.Fs.Move_Exclusive` and named playback devices. Hostkit enumerates up to 64 PulseAudio sink IDs with libpulse and requires a match for a named output before opening it. Windows uses waveOut interface identifiers and macOS uses Core Audio device identifiers. Both new native selectors still require runtime testing. Default output retains the previous API behavior.
 
 | Checkout | Revision | Role |
 |---|---|---|
 | books | 6caaad13a0c52b8554fec9e4e8e995d5ee584ea7 | Reference for application, storage and packaging conventions |
-| files | d1ad9e93d970844e8899b300c38cf2a2fcfba613 | Reference for GUI conventions |
+| files | 5ddf9caa669a72b9819e82b75c22189ce757214e | Reference for GUI conventions |
 | guikit | 9887e974844cbfebdf350a683b281b2bb0dde7ea | Image quads, Vulkan submissions, fonts, accessibility |
 | hostkit | 9ab03bc5bef2826b9288a91197b1223d5266a7e8 | File guards, revisions, locks, durability and host services |
 | videolib | 822a641ac19316d1898e421694877b89f0c8c5b1 | Readers, Players, Playback, Thumbnails, Rendering and Subtitles |
 | audiolib | 77261902f9bd5ae6b03a37e2742ee098917b7fe1 | Videolib's integrated audio dependency |
 | project_tools | e2e873676fca4be4dcd9b847a91af4e15c6ab2e7 | Source checks, test registry and coverage |
 | a11ykit | ffcd8eb57f06dc948b91613fb071cb83dd949f05 | a11y |
-| cryptolib | cce3c24dd3e338008980a5f8b7536d454eb57cc5 | Transitive dependency |
+| cryptolib | b37c4c1426e9c5726b75984ff495727e96bab895 | Transitive dependency |
 | giflib | 5e32483138acb54cfe2c1e54c01e698ef38d8ff3 | GIF |
 | humanize | 60c99ebd3d4080e92b8455fba47adc9c50f19fc3 | Transitive dependency |
 | i18n | 220d6e5d8a1268fa3321baf5f0202a645b432086 | Localization |
@@ -29,15 +37,32 @@ The Hostkit revision below includes `Hostkit.Fs.Move_Exclusive` and named playba
 
 Other resolved packages include df_vulkan 0.1.0, openglada and openglada_glfw 0.9.0, system libglfw3 3.3.10 and libx11 1.8.7. AUnit 26.0.0 is confined to the tests. The Linux executable links the system Vulkan loader and GLFW. No external media decoder appears in the application closure.
 
-Books, Files and Guikit use MIT OR Apache-2.0 WITH LLVM-exception. Videolib, Audiolib, Hostkit and project_tools declare MIT. Movies uses the proposed sibling license. A complete distribution notice review, immutable release pins and clean host builds remain open.
+Books, Files and Guikit use MIT OR Apache-2.0 WITH LLVM-exception. Videolib, Audiolib, Hostkit and project_tools declare MIT. Movies declares MIT OR Apache-2.0 WITH LLVM-exception. Distribution notices and native package contents still need review.
 
 ## Hosted CI
 
-The exact public revisions for GitHub Actions are in `ci/siblings.lock`. CI uses the published Cryptolib revision b37c4c1426e9c5726b75984ff495727e96bab895 because the local revision listed above was unavailable upstream. The preparation action applies the approved Movies-specific source differences in `ci/*.patch` to disposable copies of the three libraries below. Each patch is tied to its exact base revision. Remove each patch when the corresponding API is available at a pinned upstream commit.
+The [preparation action](../.github/actions/prepare/action.yml) fetches each locked commit into a
+fresh sibling directory. It applies [Guikit](../ci/guikit.patch), [Audiolib](../ci/audiolib.patch)
+and [Videolib](../ci/videolib.patch) changes to those copies. Hostkit includes its required changes
+in the pinned commit. The raw Unicode, CLDR and time zone cache is shared across systems.
+Generated i18n data is cached per OS, architecture, upstream input hash and i18n revision.
 
-## Approved working tree changes
+### Local checkout differences
 
-The table gives base commits. The following three local working trees are required in addition to those commits. The owner approved edits to these checkouts during implementation. Preserve their diffs together when moving or testing this build.
+On 2026-12-29 the following local HEADs differed from the CI lock. Uncommitted edits can also
+change the build. The evidence checker hashes source inputs before and after each measurement.
+
+| Checkout | Local HEAD | CI commit |
+|---|---|---|
+| cryptolib | `cce3c24dd3e338008980a5f8b7536d454eb57cc5` | `b37c4c1426e9c5726b75984ff495727e96bab895` |
+| httpclient | `f18937757194b441d92f50cdd2e4c609b57c0741` | `0d453b63b55467fe3de42269fadbb8e3e6354d1c` |
+| regexp | `da252cface76b32991eb4bb7f0f8c82aa65192e6` | `1925917d84e16a7a8890df8a1668b45c69a2ac55` |
+| zlib | `7c5679f7641097ad6de7df362a1a9ebb44d32994` | `46fb5585bfbdadaaf160a0ca68938e01b285f126` |
+
+## Required integration changes
+
+Apply each patch once against its matching base in a disposable workspace. Existing local checkouts
+may already contain these changes.
 
 * Guikit adds a dynamic image quad and independent texture, a shared byte fill callback, bulk staging copy, storage identity checks and a slider role mapped to A11y.Roles.Slider. One dynamic image can be submitted alongside static atlas images. Dynamic limits are 8,192 pixels per dimension and 32 MiB.
 * Audiolib exposes output gain, stereo balance, device selection, pitch-preserving stretch and variable-pitch resampling at 0.25–4×.

@@ -1,6 +1,6 @@
 # Verification
 
-Use the sibling sources in DEPENDENCIES.md with the listed pending changes. Prepare the Videolib fixtures listed in tests/fixtures/MANIFEST.md. No network media is needed. From the Movies root run
+Use the [locked sibling sources and integration patches](DEPENDENCIES.md#hosted-ci) in a stable workspace. Prepare the Videolib fixtures listed in tests/fixtures/MANIFEST.md. No network media is needed. From the Movies root run
 
     alr -n build --validation
     alr -n --chdir=tests build
@@ -42,7 +42,9 @@ The staging command copies the application and resources to obj/package and runs
 
 The three release_report producer commands run AUnit, GNATdoc and GNATprove. Each hashes the build inputs before and after the command and writes the input and output digests beside its artifact in a .inputs file. Only a successful live coverage run records coverage evidence. The inventory includes Movies, local pinned source trees, project files, Alire lockfiles, runtime resources, CI configuration and verification tools. Build all three Alire roots first. Regenerate evidence whenever the inventory changes. Keep each .inputs file with its output.
 
-The report requires reviewed evidence in docs/PLAYBACK_ACCEPTANCE.md, docs/INSTALL_ACCEPTANCE.md and docs/MILESTONE_ACCEPTANCE.md for sustained playback, native installation and full milestone acceptance respectively. Each review must identify the accepted version with the line `Accepted version VERSION` and the reviewed build with `Accepted inputs SHA256`. Use the digest printed by release_report after reviewing that exact build. Add one line per reviewed result in the form `ID PASS evidence-reference`. Use `playback` for sustained playback, `Linux`, `Windows` and `macOS` for installations and each of the 101 acceptance IDs from the plan for milestones. Missing, skipped, duplicate or unreferenced results block that gate. The report hashes the review documents. The reviewer must verify measurements, platform scope, artifact identity and approval.
+## Review records
+
+The report requires reviewed evidence in [playback](PLAYBACK_ACCEPTANCE.md), [installation](INSTALL_ACCEPTANCE.md) and [milestones](MILESTONE_ACCEPTANCE.md) for sustained playback, native installation and full milestone acceptance respectively. Each review must identify the accepted version with the line `Accepted version VERSION` and the reviewed build with `Accepted inputs SHA256`. Use the digest printed by release_report after reviewing that exact build. Add one line per reviewed result in the form `ID PASS evidence-reference`. Use `playback` for sustained playback, `Linux`, `Windows` and `macOS` for installations and each of the 101 acceptance IDs from the plan for milestones. Missing, skipped, duplicate or unreferenced results block that gate. The report hashes the review documents. The reviewer must verify measurements, platform scope, artifact identity and approval.
 
 ## Linux export fault injection
 

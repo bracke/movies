@@ -80,6 +80,23 @@ Both checks write obj/playback.csv. They require every expected presentation tim
 
 During testing, the original short probe measured 55.875 ms peak absolute offset. An intermediate clock change exposed a refill stall. With bounded asynchronous decoding, a 100 ms output queue target and an output clock anchored to the sample count, the short check completed in 3.162 seconds, with all 75 frames, 74 paired samples and 36.875 ms peak absolute offset. A later rerun measured 3.167 seconds and a peak absolute offset of 32 ms with the same counts. The full 45,000-frame file was generated and hashed locally. Its real-time run is assigned to CI and remains unverified. Silent PCM tests device timing without testing perceived sound quality. The renderer probe excludes display scanout.
 
+## Short playback checks on 2026-12-29
+
+The isolated Linux run for `73bba5c` used the [CI dependencies](DEPENDENCIES.md), Xvfb,
+software Vulkan and a PulseAudio null sink. The instrumented window probe started at 480 × 320
+logical pixels. Normal launches retain the saved window size. The timing probes requested a
+200 ms audio buffer. See [the virtual device settings](TESTING.md#ci) for reproduction.
+
+| Probe | Frames | Paired timestamps | Peak absolute offset | Elapsed |
+|---|---:|---:|---:|---:|
+| Standalone playback, earlier local run | 75/75 | 74 | 14.875 ms | 3.048 s |
+| Window, isolated coverage run | 75/75 | 74 | 18.25 ms | 3.018 s |
+
+The window probe recorded 12,097,536 tracked device bytes after warm-up and at peak.
+After closing, it reported zero bytes and zero blocks. Earlier attempts using the default window
+size under CPU load missed frames. The shorter run covers three seconds of synthetic video.
+[Long-run timing and memory acceptance](PLAYBACK_ACCEPTANCE.md) remains open.
+
 ## Linux window and clock measurements
 
 Run these commands after building tools/benchmark.gpr. The generators refuse to replace an existing file. Reuse verified inputs on reruns. See tests/fixtures/MANIFEST.md for hashes.
@@ -90,6 +107,8 @@ Run these commands after building tools/benchmark.gpr. The generators refuse to 
     tools/bin/window_probe > obj/soak-window.csv
 
 The window probe needs the corresponding short or sustained AVI above. It drives the normal window, transport, controller and device. A row records elapsed time, wall time inside the CPU submission call, video and audio positions in nanoseconds and Guikit device bytes. Each row describes a successful submission. Compositor and scanout latency are outside the measurement. The memory counter excludes driver overhead.
+
+### Earlier development runs
 
 Initially only 72 of 75 frames reached the window. Reducing the controller interval from 8 to 4 ms and skipping repaints for metrics alone improved delivery. An instrumented run still missed the 40 ms frame when the first two updates were close together. The controller now signals the window on frame or transport changes. The GUI waits at most 8 ms during playback to service input. Paused windows wait for native events for up to 60 ms and the controller sleeps until work arrives.
 

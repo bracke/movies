@@ -1,6 +1,6 @@
 # Movies
 
-Movies is a development build of a local Ada 2022 video player. Videolib owns decoding, sound output and the playback clock. Guikit presents the frames with Vulkan. No platform has passed release verification.
+Movies is a development build of a local Ada 2022 video player. Videolib owns decoding, sound output and the playback clock. Guikit presents the frames with Vulkan. No platform has passed release verification. See the [release report](docs/RELEASE_REPORT.md) for verified results and open checks.
 
 ## Development downloads
 
@@ -20,7 +20,16 @@ For the Linux AppImage, run `chmod +x movies-*.AppImage` and then `./movies-*.Ap
 
 ## Build and run
 
-The sibling checkouts in [the dependency audit](docs/DEPENDENCIES.md) must be present. Install the system GLFW and Vulkan libraries and use Alire with GNAT Native 15.2.1. From this directory run
+Use Alire, GPRbuild, GLFW and Vulkan. Prepare the sibling checkouts and three integration patches
+in the [dependency audit](docs/DEPENDENCIES.md). The checked-in manifests pin GNAT Native 15.2.1
+for Linux x86-64, Windows x86-64 and Intel macOS.
+
+**Apple Silicon** uses GNAT Native 15.3.1 in CI. To reproduce it, start with a disposable copy
+of Movies and its dependencies. Install the macOS libraries and follow the
+[preparation action](.github/actions/prepare/action.yml) to select the ARM64 toolchain and change
+the exact 15.2.1 pins to 15.3.1 in that copy before running Alire. Leave shared checkouts unchanged.
+
+From the Movies directory run
 
     alr -n update
     alr -n --chdir=tests update
