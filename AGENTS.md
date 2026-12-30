@@ -6,3 +6,12 @@ Use Videolib for playback, Imagelib for PNG, Guikit for rendering and Hostkit fo
 Do not change sibling sources without owner approval. Do not fetch media or overwrite input files.
 Add English, Danish and German catalogue entries for UI text. Follow docs/TESTING.md for regression checks.
 Record skips separately from passes. Keep release status blocked until all mandatory evidence is present.
+
+## Shared libraries
+
+Always merge approved shared-library changes into the owning repository's default branch
+as part of the same task. Fetch upstream first, preserve unrelated work, run the relevant
+checks, push the integration and verify the remote branch contains the commit. Update
+consumer pins immediately and remove superseded patches. Never leave shared changes
+only in a working tree or carry them as application patches. If permissions or branch
+protection block the merge, report the exact blocker immediately.
